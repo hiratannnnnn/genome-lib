@@ -5,6 +5,10 @@ full-search `all` policy is the reference for the same deterministic
 permutation, `n`, `lambda`, `alpha`, and model.  Restricted policies are
 `bound_length_only`, `neighborhood_r1`, and `neighborhood_r2`.
 
+The canonical human-readable report is the Japanese document
+[`docs/miranda/length_weighted_experiment_report.md`](../../docs/miranda/length_weighted_experiment_report.md).
+This directory contains raw and machine-readable supporting data.
+
 Here, “quality” means quality relative to the full-search greedy baseline,
 not an exact optimum for the sorting problem.  The baseline itself is still a
 greedy algorithm.
@@ -42,7 +46,7 @@ at `n=64`.  A separate one-trial stress run at `n=64, lambda=24` is stored in
 not treated as a statistical conclusion because it has only one permutation
 per alpha.
 
-## Reading the reports
+## Reading the data
 
 - `raw_*.csv` preserves every run, seed, selected operation-length
   histogram, runtime, candidate count, cost, sequence match, and fallback
@@ -50,7 +54,7 @@ per alpha.
 - `*/summary_by_condition.csv` separates every `n`, `lambda`, `alpha`, and
   policy combination.
 - `*/summary_by_alpha.csv` aggregates across `n` and `lambda`.
-- `*/report.md` is the human-readable table.
+- The human-readable table is the Japanese report linked above.
 
 The important quality metric is `mean_cost_ratio`: a value of `1.0` matches
 the full baseline cost, while a value greater than `1.0` means the restricted

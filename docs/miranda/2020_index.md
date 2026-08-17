@@ -7,6 +7,7 @@
 
 | ファイル | 内容 |
 |---------|------|
+| [length_weighted_experiment_report.md](length_weighted_experiment_report.md) | Length-weighted λ-rearrangement 実験結果レポート |
 | [2020_intro.md](2020_intro.md) | Sec 1: イントロダクション・問題設定 |
 | [2020_definition.md](2020_definition.md) | Sec 2: 共通定義（順列・操作・コスト・グラフ等） |
 | [2020_sec3_inversions.md](2020_sec3_inversions.md) | Sec 3: 転倒数ベースGreedy（符号なし） |
