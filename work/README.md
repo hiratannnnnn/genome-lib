@@ -91,3 +91,27 @@ make -C work run-lws_experiment
 分析結果は
 [docs/miranda/signed_lambda_experiment_report.md](../docs/miranda/signed_lambda_experiment_report.md)、
 生の実行ログは [lws_experiment_output.txt](lws_experiment_output.txt) を参照。
+
+## ガジェット独立性の実験（lws_phase2）
+
+`lws_phase2.c` は `lws_exact` を土台に、Phase1で見つかった「3要素の逆転+全符号
+反転ガジェット」が複数個・隣接・重複した場合の振る舞いを検証する。独立した
+ガジェット同士のコスト加法性、重複ウィンドウの干渉有無、λ-置換に占める割合の
+n依存性、k*近傍以外のサイズ（4,5,6）が実際に有益になるケースの有無を扱う。
+
+`lws_exact.c`/`lws_exact.h` はこの実験のために二分ヒープ+早期終了Dijkstra、
+操作位置の記録（`op_positions`）、複数操作を任意の順序で適用して結果を確認する
+`lws_apply_sequence` を追加拡張している。
+
+### ビルドと実行
+
+```sh
+make -C work lws_phase2
+make -C work run-lws_phase2       # タスク1〜3（数十秒）
+./work/lws_phase2 task4           # タスク4: n=6の全状態を対象とした重い探索（約10分）
+```
+
+分析結果は
+[docs/miranda/signed_lambda_experiment_phase2_report.md](../docs/miranda/signed_lambda_experiment_phase2_report.md)、
+生の実行ログは [lws_phase2_output.txt](lws_phase2_output.txt) と
+[lws_phase2_task4_output.txt](lws_phase2_task4_output.txt) を参照。

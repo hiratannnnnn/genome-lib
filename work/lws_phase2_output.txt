@@ -1,0 +1,89 @@
+[タスク1-A] 独立な2ガジェット vs 結合ガジェット (n=6, alpha=2.5, max_op=3)
+  pi_A=(-3, -2, -1, 4, 5, 6) lambda_ok=1 cost=15.5885 ops=[pos0:size3]
+  pi_B=(1, 2, 3, -6, -5, -4) lambda_ok=1 cost=15.5885 ops=[pos3:size3]
+  pi_C=(-3, -2, -1, -6, -5, -4) lambda_ok=1 cost=31.1769 ops=[pos3:size3, pos0:size3]
+  cost_A + cost_B = 31.1769  vs  cost_C = 31.1769  差=0.000000
+  独立性(加法性)が成立: YES
+
+[タスク1-B] 隣接ガジェット候補 (n=6, alpha=2.5, lambda=4)
+  pi_D (提示された値そのまま)=(-3, -2, -1, 3, 2, 1) lambda(4)_ok=0 lambda(3)_ok=0
+    [無効] |値| が {1,...,6} の置換になっていない（状態空間に存在しない）
+
+  pi_E (提示された値そのまま)=(-2, -3, -1, 2, 3, 4) lambda(4)_ok=1 lambda(3)_ok=1
+    [無効] |値| が {1,...,6} の置換になっていない（状態空間に存在しない）
+
+  -> pi_D, pi_E は |値| が {1,...,6} の置換になっていない（例: pi_D は 4,5,6 が欠落し 1,2,3 が重複）ため、n=6の状態空間には存在しない。以下は値を補って作った妥当な類似置換での検証。
+
+  pi_D' (前半=完全ガジェット, 後半=符号反転なしの単純逆転)=(-3, -2, -1, 6, 5, 4) lambda(4)_ok=1 lambda(3)_ok=1
+    cost_maxop2=36.9411 ops=[pos0:size1, pos1:size1, pos2:size1, pos0:size2, pos1:size2, pos4:size2, pos3:size2, pos4:size2, pos0:size2]
+    cost_maxop3=32.5590 ops=[pos3:size2, pos4:size2, pos3:size2, pos0:size3]
+    size-3が有益: YES (差=4.3821)
+
+  pi_E' (前半=巡回変形+全符号反転, 後半=既に正しい位置)=(-2, -3, -1, 4, 5, 6) lambda(4)_ok=1 lambda(3)_ok=1
+    cost_maxop2=12.3137 ops=[pos2:size1, pos1:size2, pos0:size2]
+    cost_maxop3=12.3137 ops=[pos2:size1, pos1:size2, pos0:size2]
+    size-3が有益: NO (差=0.0000)
+
+[タスク1-C] n=6, lambda=3: 対象のλ-置換の総数 = 4672
+  [重複ガジェット候補] pi=(-3, 2, 1, -6, 5, 4) cost2=35.9411 cost3=35.1769 ops=[pos4:size1, pos2:size1, pos1:size1, pos5:size1, pos3:size3, pos0:size3]
+  [重複ガジェット候補] pi=(3, -2, 1, -6, 5, 4) cost2=35.9411 cost3=35.1769 ops=[pos4:size1, pos2:size1, pos5:size1, pos0:size1, pos3:size3, pos0:size3]
+  [重複ガジェット候補] pi=(-3, -2, 1, -6, 5, 4) cost2=36.9411 cost3=34.1769 ops=[pos4:size1, pos2:size1, pos5:size1, pos0:size3, pos3:size3]
+  [重複ガジェット候補] pi=(3, 2, -1, -6, 5, 4) cost2=35.9411 cost3=35.1769 ops=[pos4:size1, pos5:size1, pos1:size1, pos0:size1, pos3:size3, pos0:size3]
+  [重複ガジェット候補] pi=(-3, 2, -1, -6, 5, 4) cost2=36.9411 cost3=34.1769 ops=[pos4:size1, pos5:size1, pos1:size1, pos0:size3, pos3:size3]
+  [重複ガジェット候補] pi=(3, -2, -1, -6, 5, 4) cost2=36.9411 cost3=34.1769 ops=[pos0:size1, pos4:size1, pos5:size1, pos0:size3, pos3:size3]
+  [重複ガジェット候補] pi=(-3, -2, -1, -6, 5, 4) cost2=37.9411 cost3=33.1769 ops=[pos4:size1, pos5:size1, pos0:size3, pos3:size3]
+  [重複ガジェット候補] pi=(-3, 2, 1, 6, -5, 4) cost2=35.9411 cost3=35.1769 ops=[pos3:size1, pos5:size1, pos1:size1, pos2:size1, pos3:size3, pos0:size3]
+  [重複ガジェット候補] pi=(3, -2, 1, 6, -5, 4) cost2=35.9411 cost3=35.1769 ops=[pos0:size1, pos2:size1, pos3:size1, pos5:size1, pos0:size3, pos3:size3]
+  [重複ガジェット候補] pi=(-3, -2, 1, 6, -5, 4) cost2=36.9411 cost3=34.1769 ops=[pos3:size1, pos2:size1, pos5:size1, pos3:size3, pos0:size3]
+  [重複ガジェット候補] pi=(3, 2, -1, 6, -5, 4) cost2=35.9411 cost3=35.1769 ops=[pos3:size1, pos5:size1, pos1:size1, pos0:size1, pos3:size3, pos0:size3]
+  [重複ガジェット候補] pi=(-3, 2, -1, 6, -5, 4) cost2=36.9411 cost3=34.1769 ops=[pos3:size1, pos5:size1, pos1:size1, pos0:size3, pos3:size3]
+  [重複ガジェット候補] pi=(3, -2, -1, 6, -5, 4) cost2=36.9411 cost3=34.1769 ops=[pos0:size1, pos3:size1, pos5:size1, pos0:size3, pos3:size3]
+  [重複ガジェット候補] pi=(-3, -2, -1, 6, -5, 4) cost2=37.9411 cost3=33.1769 ops=[pos3:size1, pos5:size1, pos0:size3, pos3:size3]
+  [重複ガジェット候補] pi=(-3, 2, 1, -6, -5, 4) cost2=36.9411 cost3=34.1769 ops=[pos1:size1, pos2:size1, pos5:size1, pos0:size3, pos3:size3]
+  [重複ガジェット候補] pi=(3, -2, 1, -6, -5, 4) cost2=36.9411 cost3=34.1769 ops=[pos0:size1, pos2:size1, pos5:size1, pos0:size3, pos3:size3]
+  [重複ガジェット候補] pi=(-3, -2, 1, -6, -5, 4) cost2=37.9411 cost3=33.1769 ops=[pos2:size1, pos5:size1, pos3:size3, pos0:size3]
+  [重複ガジェット候補] pi=(3, 2, -1, -6, -5, 4) cost2=36.9411 cost3=34.1769 ops=[pos0:size1, pos5:size1, pos1:size1, pos0:size3, pos3:size3]
+  [重複ガジェット候補] pi=(-3, 2, -1, -6, -5, 4) cost2=37.9411 cost3=33.1769 ops=[pos1:size1, pos5:size1, pos3:size3, pos0:size3]
+  [重複ガジェット候補] pi=(3, -2, -1, -6, -5, 4) cost2=37.9411 cost3=33.1769 ops=[pos0:size1, pos5:size1, pos3:size3, pos0:size3]
+  [重複ガジェット候補] pi=(-3, -2, -1, -6, -5, 4) cost2=38.9411 cost3=32.1769 ops=[pos5:size1, pos3:size3, pos0:size3]
+  [重複ガジェット候補] pi=(-3, 2, 1, 6, 5, -4) cost2=35.9411 cost3=35.1769 ops=[pos3:size1, pos4:size1, pos1:size1, pos2:size1, pos0:size3, pos3:size3]
+  [重複ガジェット候補] pi=(3, -2, 1, 6, 5, -4) cost2=35.9411 cost3=35.1769 ops=[pos0:size1, pos2:size1, pos3:size1, pos4:size1, pos0:size3, pos3:size3]
+  [重複ガジェット候補] pi=(-3, -2, 1, 6, 5, -4) cost2=36.9411 cost3=34.1769 ops=[pos3:size1, pos2:size1, pos4:size1, pos3:size3, pos0:size3]
+  [重複ガジェット候補] pi=(3, 2, -1, 6, 5, -4) cost2=35.9411 cost3=35.1769 ops=[pos3:size1, pos4:size1, pos1:size1, pos0:size1, pos0:size3, pos3:size3]
+  [重複ガジェット候補] pi=(-3, 2, -1, 6, 5, -4) cost2=36.9411 cost3=34.1769 ops=[pos3:size1, pos4:size1, pos1:size1, pos3:size3, pos0:size3]
+  [重複ガジェット候補] pi=(3, -2, -1, 6, 5, -4) cost2=36.9411 cost3=34.1769 ops=[pos0:size1, pos3:size1, pos4:size1, pos3:size3, pos0:size3]
+  [重複ガジェット候補] pi=(-3, -2, -1, 6, 5, -4) cost2=37.9411 cost3=33.1769 ops=[pos3:size1, pos4:size1, pos0:size3, pos3:size3]
+  [重複ガジェット候補] pi=(-3, 2, 1, -6, 5, -4) cost2=36.9411 cost3=34.1769 ops=[pos4:size1, pos2:size1, pos1:size1, pos0:size3, pos3:size3]
+  [重複ガジェット候補] pi=(3, -2, 1, -6, 5, -4) cost2=36.9411 cost3=34.1769 ops=[pos0:size1, pos2:size1, pos4:size1, pos0:size3, pos3:size3]
+  [重複ガジェット候補] pi=(-3, -2, 1, -6, 5, -4) cost2=37.9411 cost3=33.1769 ops=[pos4:size1, pos2:size1, pos0:size3, pos3:size3]
+  [重複ガジェット候補] pi=(3, 2, -1, -6, 5, -4) cost2=36.9411 cost3=34.1769 ops=[pos0:size1, pos4:size1, pos1:size1, pos0:size3, pos3:size3]
+  [重複ガジェット候補] pi=(-3, 2, -1, -6, 5, -4) cost2=37.9411 cost3=33.1769 ops=[pos1:size1, pos4:size1, pos0:size3, pos3:size3]
+  [重複ガジェット候補] pi=(3, -2, -1, -6, 5, -4) cost2=37.9411 cost3=33.1769 ops=[pos0:size1, pos4:size1, pos3:size3, pos0:size3]
+  [重複ガジェット候補] pi=(-3, -2, -1, -6, 5, -4) cost2=38.9411 cost3=32.1769 ops=[pos4:size1, pos3:size3, pos0:size3]
+  [重複ガジェット候補] pi=(-3, 2, 1, 6, -5, -4) cost2=36.9411 cost3=34.1769 ops=[pos3:size1, pos2:size1, pos1:size1, pos0:size3, pos3:size3]
+  [重複ガジェット候補] pi=(3, -2, 1, 6, -5, -4) cost2=36.9411 cost3=34.1769 ops=[pos0:size1, pos2:size1, pos3:size1, pos3:size3, pos0:size3]
+  [重複ガジェット候補] pi=(-3, -2, 1, 6, -5, -4) cost2=37.9411 cost3=33.1769 ops=[pos3:size1, pos2:size1, pos0:size3, pos3:size3]
+  [重複ガジェット候補] pi=(3, 2, -1, 6, -5, -4) cost2=36.9411 cost3=34.1769 ops=[pos0:size1, pos3:size1, pos1:size1, pos0:size3, pos3:size3]
+  [重複ガジェット候補] pi=(-3, 2, -1, 6, -5, -4) cost2=37.9411 cost3=33.1769 ops=[pos1:size1, pos3:size1, pos0:size3, pos3:size3]
+  [重複ガジェット候補] pi=(3, -2, -1, 6, -5, -4) cost2=37.9411 cost3=33.1769 ops=[pos0:size1, pos3:size1, pos3:size3, pos0:size3]
+  [重複ガジェット候補] pi=(-3, -2, -1, 6, -5, -4) cost2=38.9411 cost3=32.1769 ops=[pos3:size1, pos0:size3, pos3:size3]
+  [重複ガジェット候補] pi=(-3, 2, 1, -6, -5, -4) cost2=37.9411 cost3=33.1769 ops=[pos1:size1, pos2:size1, pos0:size3, pos3:size3]
+  [重複ガジェット候補] pi=(3, -2, 1, -6, -5, -4) cost2=37.9411 cost3=33.1769 ops=[pos0:size1, pos2:size1, pos3:size3, pos0:size3]
+  [重複ガジェット候補] pi=(-3, -2, 1, -6, -5, -4) cost2=38.9411 cost3=32.1769 ops=[pos2:size1, pos0:size3, pos3:size3]
+  [重複ガジェット候補] pi=(3, 2, -1, -6, -5, -4) cost2=37.9411 cost3=33.1769 ops=[pos0:size1, pos1:size1, pos0:size3, pos3:size3]
+  [重複ガジェット候補] pi=(-3, 2, -1, -6, -5, -4) cost2=38.9411 cost3=32.1769 ops=[pos1:size1, pos3:size3, pos0:size3]
+  [重複ガジェット候補] pi=(3, -2, -1, -6, -5, -4) cost2=38.9411 cost3=32.1769 ops=[pos0:size1, pos3:size3, pos0:size3]
+  [重複ガジェット候補] pi=(-3, -2, -1, -6, -5, -4) cost2=39.9411 cost3=31.1769 ops=[pos3:size3, pos0:size3]
+  size-3が有益な置換: 847 / 4672 (18.13%)
+  n=3: 7/48 (14.58%), n=4: 28/224 (12.50%) との比較
+  size-3操作を2回以上使う最適解(重複ガジェット): 49 件
+
+[タスク2] alpha=2.5固定でnごとの最大差 (cost_2 - cost_3) を比較
+  n=3: 最大差=4.3821 (pi=(-3, -2, -1))
+  n=4: 最大差=4.3821 (pi=(1, -4, -3, -2))
+  n=6: 最大差=8.7642 (pi=(-3, -2, -1, -6, -5, -4))
+
+[タスク3] 干渉実験: n=5, lambda=4, 対象置換数=2496
+  重複ウィンドウ(pos0-2 と pos2-4)を両方使う最適解: 0 件
+
+[タスク4] は計算コストが大きいため別実行 (./lws_phase2 task4) を推奨

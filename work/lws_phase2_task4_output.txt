@@ -1,0 +1,26 @@
+[タスク4] alpha=2.2 (k*=6), n=6, lambda=6 (全46080置換): size<=2 vs <=4 vs <=6
+  [size4/5使用] pi=(1, -6, 5, 4, 3, 2) cost2=46.9479 cost4=40.4913 cost6=38.4932 ops=[pos4:size1, pos2:size1, pos3:size1, pos5:size1, pos1:size5]
+  [size4/5使用] pi=(-1, -6, 5, 4, 3, 2) cost2=47.9479 cost4=41.4913 cost6=39.4932 ops=[pos4:size1, pos2:size1, pos0:size1, pos3:size1, pos5:size1, pos1:size5]
+  [size4/5使用] pi=(1, 6, -5, 4, 3, 2) cost2=46.9479 cost4=40.4913 cost6=38.4932 ops=[pos4:size1, pos5:size1, pos1:size1, pos3:size1, pos1:size5]
+  [size4/5使用] pi=(-1, 6, -5, 4, 3, 2) cost2=47.9479 cost4=41.4913 cost6=39.4932 ops=[pos0:size1, pos3:size1, pos4:size1, pos1:size1, pos5:size1, pos1:size5]
+  [size4/5使用] pi=(1, -6, -5, 4, 3, 2) cost2=47.9479 cost4=41.4913 cost6=37.4932 ops=[pos4:size1, pos5:size1, pos3:size1, pos1:size5]
+  [size4/5使用] pi=(-1, -6, -5, 4, 3, 2) cost2=48.9479 cost4=42.4913 cost6=38.4932 ops=[pos0:size1, pos3:size1, pos4:size1, pos5:size1, pos1:size5]
+  [size4/5使用] pi=(1, 6, 5, -4, 3, 2) cost2=46.9479 cost4=40.4913 cost6=38.4932 ops=[pos4:size1, pos2:size1, pos1:size1, pos5:size1, pos1:size5]
+  [size4/5使用] pi=(-1, 6, 5, -4, 3, 2) cost2=47.9479 cost4=41.4913 cost6=39.4932 ops=[pos4:size1, pos2:size1, pos0:size1, pos1:size1, pos5:size1, pos1:size5]
+  [size4/5使用] pi=(1, -6, 5, -4, 3, 2) cost2=47.9479 cost4=41.4913 cost6=37.4932 ops=[pos4:size1, pos2:size1, pos5:size1, pos1:size5]
+  [size4/5使用] pi=(-1, -6, 5, -4, 3, 2) cost2=48.9479 cost4=42.4913 cost6=38.4932 ops=[pos4:size1, pos2:size1, pos0:size1, pos5:size1, pos1:size5]
+  [size4/5使用] pi=(1, 6, -5, -4, 3, 2) cost2=47.9479 cost4=41.4913 cost6=37.4932 ops=[pos4:size1, pos5:size1, pos1:size1, pos1:size5]
+  [size4/5使用] pi=(-1, 6, -5, -4, 3, 2) cost2=48.9479 cost4=42.4913 cost6=38.4932 ops=[pos4:size1, pos5:size1, pos0:size1, pos1:size1, pos1:size5]
+  [size4/5使用] pi=(1, -6, -5, -4, 3, 2) cost2=48.9479 cost4=41.8023 cost6=36.4932 ops=[pos4:size1, pos5:size1, pos1:size5]
+  [size4/5使用] pi=(-1, -6, -5, -4, 3, 2) cost2=49.9479 cost4=42.8023 cost6=37.4932 ops=[pos4:size1, pos5:size1, pos0:size1, pos1:size5]
+  [size4/5使用] pi=(1, 6, 5, 4, -3, 2) cost2=46.9479 cost4=40.4913 cost6=38.4932 ops=[pos1:size1, pos2:size1, pos3:size1, pos5:size1, pos1:size5]
+  [size4/5使用] pi=(-1, 6, 5, 4, -3, 2) cost2=47.9479 cost4=41.4913 cost6=39.4932 ops=[pos0:size1, pos3:size1, pos5:size1, pos1:size1, pos2:size1, pos1:size5]
+  [size4/5使用] pi=(1, -6, 5, 4, -3, 2) cost2=47.9479 cost4=41.4913 cost6=37.4932 ops=[pos2:size1, pos5:size1, pos3:size1, pos1:size5]
+  [size4/5使用] pi=(-1, -6, 5, 4, -3, 2) cost2=48.9479 cost4=42.4913 cost6=38.4932 ops=[pos0:size1, pos3:size1, pos5:size1, pos2:size1, pos1:size5]
+  [size4/5使用] pi=(1, 6, -5, 4, -3, 2) cost2=47.9479 cost4=41.4913 cost6=37.4932 ops=[pos1:size1, pos3:size1, pos5:size1, pos1:size5]
+  [size4/5使用] pi=(-1, 6, -5, 4, -3, 2) cost2=48.9479 cost4=42.4913 cost6=38.4932 ops=[pos0:size1, pos3:size1, pos5:size1, pos1:size1, pos1:size5]
+  size>2が有益(cost4<cost2): 36233 / 46080
+  size>4が有益(cost6<cost4): 1418 / 46080
+  最適解に実際にsize4または5を含む: 1354 件 (size4含む:0件, size5含む:1354件, size6含む:64件)
+  size>4が有益なケース内でのop_size出現回数ヒストグラム: size1=3620 size2=3052 size3=28 size4=0 size5=1354 size6=64 
+

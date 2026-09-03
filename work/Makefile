@@ -5,7 +5,7 @@ LDFLAGS  = -L../dist -lgenome -lm
 COMMON   = lw_greedy.c
 LWS      = lws_exact.c
 
-all: test benchmark lws_experiment
+all: test benchmark lws_experiment lws_phase2
 
 ../dist/libgenome.a:
 	$(MAKE) -C ..
@@ -19,13 +19,20 @@ benchmark: ../dist/libgenome.a lw_benchmark.c $(COMMON)
 lws_experiment: ../dist/libgenome.a lws_experiment.c $(LWS) lws_exact.h
 	$(CC) $(CFLAGS) lws_experiment.c $(LWS) $(LDFLAGS) -o lws_experiment
 
+lws_phase2: ../dist/libgenome.a lws_phase2.c $(LWS) lws_exact.h
+	$(CC) $(CFLAGS) lws_phase2.c $(LWS) $(LDFLAGS) -o lws_phase2
+
 run-test: test
 	./lw_greedy_test
 
 run-lws_experiment: lws_experiment
 	./lws_experiment
 
-clean:
-	rm -f lw_greedy_test lw_benchmark lws_experiment
+run-lws_phase2: lws_phase2
+	./lws_phase2
 
-.PHONY: all test benchmark lws_experiment run-test run-lws_experiment clean
+clean:
+	rm -f lw_greedy_test lw_benchmark lws_experiment lws_phase2
+
+.PHONY: all test benchmark lws_experiment lws_phase2 run-test \
+	run-lws_experiment run-lws_phase2 clean
