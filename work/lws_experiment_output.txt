@@ -1,0 +1,193 @@
+[タスク2] n=3, lambda=3: 対象のλ-置換の総数 = 48
+  π=(-3, 2, 1)  cost_maxop2=17.9706  cost_maxop3=17.5885  差=0.3821
+  π=(3, -2, 1)  cost_maxop2=17.9706  cost_maxop3=17.5885  差=0.3821
+  π=(-3, -2, 1)  cost_maxop2=18.9706  cost_maxop3=16.5885  差=2.3821
+  π=(3, 2, -1)  cost_maxop2=17.9706  cost_maxop3=17.5885  差=0.3821
+  π=(-3, 2, -1)  cost_maxop2=18.9706  cost_maxop3=16.5885  差=2.3821
+  π=(3, -2, -1)  cost_maxop2=18.9706  cost_maxop3=16.5885  差=2.3821
+  π=(-3, -2, -1)  cost_maxop2=19.9706  cost_maxop3=15.5885  差=4.3821
+  alpha=2.50: size-3が有益な置換: 7 / 48
+
+[タスク3] alphaを2.0〜3.0まで0.1刻みで変化, n=3, lambda=3
+  alpha=2.0: 有益な置換数=  7  最大差=6.0000
+  alpha=2.1: 有益な置換数=  7  最大差=5.8162
+  alpha=2.2: 有益な置換数=  7  最大差=5.5728
+  alpha=2.3: 有益な置換数=  7  最大差=5.2602
+  alpha=2.4: 有益な置換数=  7  最大差=4.8675
+  alpha=2.5: 有益な置換数=  7  最大差=4.3821
+  alpha=2.6: 有益な置換数=  4  最大差=3.7900
+  alpha=2.7: 有益な置換数=  4  最大差=3.0750
+  alpha=2.8: 有益な置換数=  4  最大差=2.2192
+  alpha=2.9: 有益な置換数=  1  最大差=1.2019
+  alpha=3.0: 有益な置換数=  0  最大差=0.0000
+
+[タスク4] n=4, lambda=3: 対象のλ-置換の総数 = 224
+  π=(1, -4, 3, 2)  cost_maxop2=17.9706  cost_maxop3=17.5885  差=0.3821
+  π=(-1, -4, 3, 2)  cost_maxop2=18.9706  cost_maxop3=18.5885  差=0.3821
+  π=(1, 4, -3, 2)  cost_maxop2=17.9706  cost_maxop3=17.5885  差=0.3821
+  π=(-1, 4, -3, 2)  cost_maxop2=18.9706  cost_maxop3=18.5885  差=0.3821
+  π=(1, -4, -3, 2)  cost_maxop2=18.9706  cost_maxop3=16.5885  差=2.3821
+  π=(-1, -4, -3, 2)  cost_maxop2=19.9706  cost_maxop3=17.5885  差=2.3821
+  π=(1, 4, 3, -2)  cost_maxop2=17.9706  cost_maxop3=17.5885  差=0.3821
+  π=(-1, 4, 3, -2)  cost_maxop2=18.9706  cost_maxop3=18.5885  差=0.3821
+  π=(1, -4, 3, -2)  cost_maxop2=18.9706  cost_maxop3=16.5885  差=2.3821
+  π=(-1, -4, 3, -2)  cost_maxop2=19.9706  cost_maxop3=17.5885  差=2.3821
+  π=(1, 4, -3, -2)  cost_maxop2=18.9706  cost_maxop3=16.5885  差=2.3821
+  π=(-1, 4, -3, -2)  cost_maxop2=19.9706  cost_maxop3=17.5885  差=2.3821
+  π=(1, -4, -3, -2)  cost_maxop2=19.9706  cost_maxop3=15.5885  差=4.3821
+  π=(-1, -4, -3, -2)  cost_maxop2=20.9706  cost_maxop3=16.5885  差=4.3821
+  π=(-3, 2, 1, 4)  cost_maxop2=17.9706  cost_maxop3=17.5885  差=0.3821
+  π=(3, -2, 1, 4)  cost_maxop2=17.9706  cost_maxop3=17.5885  差=0.3821
+  π=(-3, -2, 1, 4)  cost_maxop2=18.9706  cost_maxop3=16.5885  差=2.3821
+  π=(3, 2, -1, 4)  cost_maxop2=17.9706  cost_maxop3=17.5885  差=0.3821
+  π=(-3, 2, -1, 4)  cost_maxop2=18.9706  cost_maxop3=16.5885  差=2.3821
+  π=(3, -2, -1, 4)  cost_maxop2=18.9706  cost_maxop3=16.5885  差=2.3821
+  π=(-3, -2, -1, 4)  cost_maxop2=19.9706  cost_maxop3=15.5885  差=4.3821
+  π=(-3, 2, 1, -4)  cost_maxop2=18.9706  cost_maxop3=18.5885  差=0.3821
+  π=(3, -2, 1, -4)  cost_maxop2=18.9706  cost_maxop3=18.5885  差=0.3821
+  π=(-3, -2, 1, -4)  cost_maxop2=19.9706  cost_maxop3=17.5885  差=2.3821
+  π=(3, 2, -1, -4)  cost_maxop2=18.9706  cost_maxop3=18.5885  差=0.3821
+  π=(-3, 2, -1, -4)  cost_maxop2=19.9706  cost_maxop3=17.5885  差=2.3821
+  π=(3, -2, -1, -4)  cost_maxop2=19.9706  cost_maxop3=17.5885  差=2.3821
+  π=(-3, -2, -1, -4)  cost_maxop2=20.9706  cost_maxop3=16.5885  差=4.3821
+  alpha=2.50: size-3が有益な置換: 28 / 224
+
+[タスク5] f(k, alpha) = (k-1) / (2 k^(alpha-1)) の数値分析、k*=(alpha-1)/(alpha-2) で最大化
+  alpha=2.01, k*=101.00, f(k*,alpha)=0.4727
+  alpha=2.03, k*=34.33, f(k*,alpha)=0.4366
+  alpha=2.05, k*=21.00, f(k*,alpha)=0.4089
+  alpha=2.07, k*=15.29, f(k*,alpha)=0.3861
+  alpha=2.09, k*=12.11, f(k*,alpha)=0.3665
+  alpha=2.11, k*=10.09, f(k*,alpha)=0.3493
+  alpha=2.13, k*=8.69, f(k*,alpha)=0.3340
+  alpha=2.15, k*=7.67, f(k*,alpha)=0.3203
+  alpha=2.17, k*=6.88, f(k*,alpha)=0.3079
+  alpha=2.19, k*=6.26, f(k*,alpha)=0.2965
+  alpha=2.21, k*=5.76, f(k*,alpha)=0.2861
+  alpha=2.23, k*=5.35, f(k*,alpha)=0.2764
+  alpha=2.25, k*=5.00, f(k*,alpha)=0.2675
+  alpha=2.27, k*=4.70, f(k*,alpha)=0.2592
+  alpha=2.29, k*=4.45, f(k*,alpha)=0.2514
+  alpha=2.31, k*=4.23, f(k*,alpha)=0.2442
+  alpha=2.33, k*=4.03, f(k*,alpha)=0.2373
+  alpha=2.35, k*=3.86, f(k*,alpha)=0.2309
+  alpha=2.37, k*=3.70, f(k*,alpha)=0.2249
+  alpha=2.39, k*=3.56, f(k*,alpha)=0.2191
+  alpha=2.41, k*=3.44, f(k*,alpha)=0.2137
+  alpha=2.43, k*=3.33, f(k*,alpha)=0.2086
+  alpha=2.45, k*=3.22, f(k*,alpha)=0.2037
+  alpha=2.47, k*=3.13, f(k*,alpha)=0.1990
+  alpha=2.49, k*=3.04, f(k*,alpha)=0.1946
+  alpha=2.51, k*=2.96, f(k*,alpha)=0.1904
+  alpha=2.53, k*=2.89, f(k*,alpha)=0.1863
+  alpha=2.55, k*=2.82, f(k*,alpha)=0.1825
+  alpha=2.57, k*=2.75, f(k*,alpha)=0.1788
+  alpha=2.59, k*=2.69, f(k*,alpha)=0.1752
+  alpha=2.61, k*=2.64, f(k*,alpha)=0.1718
+  alpha=2.63, k*=2.59, f(k*,alpha)=0.1685
+  alpha=2.65, k*=2.54, f(k*,alpha)=0.1654
+  alpha=2.67, k*=2.49, f(k*,alpha)=0.1624
+  alpha=2.69, k*=2.45, f(k*,alpha)=0.1595
+  alpha=2.71, k*=2.41, f(k*,alpha)=0.1567
+  alpha=2.73, k*=2.37, f(k*,alpha)=0.1539
+  alpha=2.75, k*=2.33, f(k*,alpha)=0.1513
+  alpha=2.77, k*=2.30, f(k*,alpha)=0.1488
+  alpha=2.79, k*=2.27, f(k*,alpha)=0.1464
+  alpha=2.81, k*=2.23, f(k*,alpha)=0.1440
+  alpha=2.83, k*=2.20, f(k*,alpha)=0.1417
+  alpha=2.85, k*=2.18, f(k*,alpha)=0.1395
+  alpha=2.87, k*=2.15, f(k*,alpha)=0.1374
+  alpha=2.89, k*=2.12, f(k*,alpha)=0.1353
+  alpha=2.91, k*=2.10, f(k*,alpha)=0.1333
+  alpha=2.93, k*=2.08, f(k*,alpha)=0.1314
+  alpha=2.95, k*=2.05, f(k*,alpha)=0.1295
+  alpha=2.97, k*=2.03, f(k*,alpha)=0.1277
+  alpha=2.99, k*=2.01, f(k*,alpha)=0.1259
+  f(k*,alpha) が 1 を超えたサンプル数: 0/50
+  サンプル内での最大値: alpha=2.010, f_max=0.4727
+
+[タスク6] replacement_ratio(k, alpha) = (k-1) * 2^alpha / k^alpha の探索
+
+  alpha = 2.1
+    k= 2: replacement_ratio = 1.0000 <= 1
+    k= 3: replacement_ratio = 0.8536 <= 1
+    k= 4: replacement_ratio = 0.6998 <= 1
+    k= 5: replacement_ratio = 0.5840 <= 1
+    k= 6: replacement_ratio = 0.4978 <= 1
+    k= 7: replacement_ratio = 0.4321 <= 1
+    k= 8: replacement_ratio = 0.3809 <= 1
+    k= 9: replacement_ratio = 0.3399 <= 1
+    k=10: replacement_ratio = 0.3065 <= 1
+    k=11: replacement_ratio = 0.2788 <= 1
+    k=12: replacement_ratio = 0.2554 <= 1
+    k=13: replacement_ratio = 0.2355 <= 1
+    k=14: replacement_ratio = 0.2184 <= 1
+    k=15: replacement_ratio = 0.2035 <= 1
+    k=16: replacement_ratio = 0.1904 <= 1
+    k=17: replacement_ratio = 0.1788 <= 1
+    k=18: replacement_ratio = 0.1685 <= 1
+    k=19: replacement_ratio = 0.1592 <= 1
+
+  alpha = 2.5
+    k= 2: replacement_ratio = 1.0000 <= 1
+    k= 3: replacement_ratio = 0.7258 <= 1
+    k= 4: replacement_ratio = 0.5303 <= 1
+    k= 5: replacement_ratio = 0.4048 <= 1
+    k= 6: replacement_ratio = 0.3208 <= 1
+    k= 7: replacement_ratio = 0.2618 <= 1
+    k= 8: replacement_ratio = 0.2187 <= 1
+    k= 9: replacement_ratio = 0.1862 <= 1
+    k=10: replacement_ratio = 0.1610 <= 1
+    k=11: replacement_ratio = 0.1410 <= 1
+    k=12: replacement_ratio = 0.1247 <= 1
+    k=13: replacement_ratio = 0.1114 <= 1
+    k=14: replacement_ratio = 0.1003 <= 1
+    k=15: replacement_ratio = 0.0909 <= 1
+    k=16: replacement_ratio = 0.0829 <= 1
+    k=17: replacement_ratio = 0.0760 <= 1
+    k=18: replacement_ratio = 0.0700 <= 1
+    k=19: replacement_ratio = 0.0647 <= 1
+
+  alpha = 2.9
+    k= 2: replacement_ratio = 1.0000 <= 1
+    k= 3: replacement_ratio = 0.6171 <= 1
+    k= 4: replacement_ratio = 0.4019 <= 1
+    k= 5: replacement_ratio = 0.2806 <= 1
+    k= 6: replacement_ratio = 0.2067 <= 1
+    k= 7: replacement_ratio = 0.1586 <= 1
+    k= 8: replacement_ratio = 0.1256 <= 1
+    k= 9: replacement_ratio = 0.1020 <= 1
+    k=10: replacement_ratio = 0.0846 <= 1
+    k=11: replacement_ratio = 0.0713 <= 1
+    k=12: replacement_ratio = 0.0609 <= 1
+    k=13: replacement_ratio = 0.0527 <= 1
+    k=14: replacement_ratio = 0.0460 <= 1
+    k=15: replacement_ratio = 0.0406 <= 1
+    k=16: replacement_ratio = 0.0361 <= 1
+    k=17: replacement_ratio = 0.0323 <= 1
+    k=18: replacement_ratio = 0.0290 <= 1
+    k=19: replacement_ratio = 0.0263 <= 1
+
+[タスク7] タスク2で有益だった置換の最適解を再構築 (alpha=2.5)
+  π=(-3, 2, 1)
+    max_op=3: cost=17.5885 操作サイズ列=[1,1,3]
+    max_op=2: cost=17.9706 操作サイズ列=[1,2,2,2]
+  π=(3, -2, 1)
+    max_op=3: cost=17.5885 操作サイズ列=[1,1,3]
+    max_op=2: cost=17.9706 操作サイズ列=[1,2,2,2]
+  π=(-3, -2, 1)
+    max_op=3: cost=16.5885 操作サイズ列=[1,3]
+    max_op=2: cost=18.9706 操作サイズ列=[1,1,2,2,2]
+  π=(3, 2, -1)
+    max_op=3: cost=17.5885 操作サイズ列=[1,1,3]
+    max_op=2: cost=17.9706 操作サイズ列=[1,2,2,2]
+  π=(-3, 2, -1)
+    max_op=3: cost=16.5885 操作サイズ列=[1,3]
+    max_op=2: cost=18.9706 操作サイズ列=[1,1,2,2,2]
+  π=(3, -2, -1)
+    max_op=3: cost=16.5885 操作サイズ列=[1,3]
+    max_op=2: cost=18.9706 操作サイズ列=[1,1,2,2,2]
+  π=(-3, -2, -1)
+    max_op=3: cost=15.5885 操作サイズ列=[3]
+    max_op=2: cost=19.9706 操作サイズ列=[1,1,1,2,2,2]
+

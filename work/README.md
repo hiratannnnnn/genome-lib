@@ -61,3 +61,33 @@ The restricted policies use the default fallback `ALL_LENGTHS`: they search
 the requested candidate lengths first and search every valid length for that
 iteration if no positive inversion decrease is found.  This is a heuristic;
 the implementation makes no approximation claim for restricted policies.
+
+## 符号付き厳密解の実験（lws_exact）
+
+`lws_exact.c`/`lws_exact.h` は、上記の unsigned greedy ヒューリスティックとは別に、
+**符号付き**長さ重み付きλ-逆転問題に対する独立した**厳密**ソルバーである。この
+モジュール内だけで使う置換の規約として、値は1-indexedで `perm[i]` は
+`{-n,...,-1,1,...,n}` を取り、位置 `i` から長さ `k` の符号付き逆転は
+`perm[i..i+k-1]` を反転した上で、その範囲の各要素の符号を反転する。
+
+符号付き置換の全状態空間（`n! * 2^n` 状態）を列挙し、Dijkstra で真の最小コストを
+求める全探索方式のため、小さい `n` にしかスケールしない（実験では n=3, n=4 を
+使用）。既存ライブラリの `identity_permutation`/`next_permutation`
+（`permutation.h`）で置換を列挙し、`xmalloc`/`xfree`（`memory.h`）で全てのメモリ
+確保を行っている。
+
+`lws_experiment.c` が実際の実験を実行する: サイズ3の全λ-符号付き置換（および
+サイズ4のサンプル）に対して、逆転サイズ≤2のみを使った厳密最小コストソートと
+サイズ≤3を許した場合を `α ∈ [2,3]` の範囲で比較し、最適解の操作サイズ列を
+再構築する。
+
+### ビルドと実行
+
+```sh
+make -C work lws_experiment
+make -C work run-lws_experiment
+```
+
+分析結果は
+[docs/miranda/signed_lambda_experiment_report.md](../docs/miranda/signed_lambda_experiment_report.md)、
+生の実行ログは [lws_experiment_output.txt](lws_experiment_output.txt) を参照。
