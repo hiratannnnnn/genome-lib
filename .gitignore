@@ -2,14 +2,15 @@
 compile_commands.json
 
 # Build artifacts
-dist/
+.obj/
+build/
 *.o
 *.a
-
-# Test runner
-tests/test_runner
-
-# Temp files from test_io
-/tmp/test_glib_*.txt
+/genome
+/genome_cpp_tests
+/genome_core_tests
 
 index.html
+
+# Lean (Lake build cache / Mathlib)
+formal/.lake/

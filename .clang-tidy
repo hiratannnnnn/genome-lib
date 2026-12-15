@@ -1,0 +1,44 @@
+---
+Checks:
+  - '-*'
+  - 'bugprone-*'
+  - 'misc-*'
+  - 'readability-*'
+  - 'performance-*'
+  - '-readability-magic-numbers'
+  - '-readability-identifier-length'
+  - '-readability-function-cognitive-complexity'
+  - '-misc-no-recursion'
+  - '-bugprone-easily-swappable-parameters'
+  - '-misc-include-cleaner'
+  - '-readability-qualified-auto'
+  - '-readability-avoid-const-params-in-decls'
+  - '-misc-use-anonymous-namespace'
+  - '-misc-use-internal-linkage'
+
+WarningsAsErrors: ''
+HeaderFilterRegex: '.*'
+
+CheckOptions:
+  readability-identifier-naming.ClassCase: CamelCase
+  readability-identifier-naming.StructCase: CamelCase
+  readability-identifier-naming.EnumCase: CamelCase
+  readability-identifier-naming.EnumConstantCase: CamelCase
+  readability-identifier-naming.EnumConstantPrefix: 'k'
+  readability-identifier-naming.TypeAliasCase: CamelCase
+  readability-identifier-naming.FunctionCase: CamelCase
+  readability-identifier-naming.MethodCase: CamelCase
+  readability-identifier-naming.VariableCase: lower_case
+  readability-identifier-naming.LocalVariableCase: lower_case
+  readability-identifier-naming.ParameterCase: lower_case
+  readability-identifier-naming.PrivateMemberCase: lower_case
+  readability-identifier-naming.PrivateMemberSuffix: '_'
+  readability-identifier-naming.NamespaceCase: lower_case
+  readability-identifier-naming.MacroDefinitionCase: UPPER_CASE
+  readability-identifier-naming.TypeTemplateParameterCase: CamelCase
+  readability-identifier-naming.ValueTemplateParameterCase: lower_case
+
+ExtraArgs:
+  - '-std=c++20'
+  - '-pedantic-errors'
+...

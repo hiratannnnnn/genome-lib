@@ -1,0 +1,406 @@
+#include <algorithm>
+#include <array>
+#include <cstdint>
+#include <iostream>
+#include <random>
+#include <sstream>
+#include <stdexcept>
+#include <string>
+#include <tuple>
+#include <utility>
+#include <vector>
+
+#include "genome/core/genome.hpp"
+#include "genome/sequeira/genetic_algorithm.hpp"
+#include "genome/sequeira/random_packings.hpp"
+
+using genome::Genome;
+using namespace genome::sequeira;
+
+namespace {
+
+int failures = 0;
+
+void Check(bool condition, const std::string& message) {
+    if (!condition) {
+        std::cerr << "FAIL: " << message << '\n';
+        ++failures;
+    }
+}
+
+template <class Exception, class Function>
+void CheckThrows(Function&& function, const std::string& message) {
+    try {
+        function();
+        Check(false, message);
+    } catch (const Exception&) {
+        Check(true, message);
+    } catch (...) {
+        Check(false, message + " (wrong exception)");
+    }
+}
+
+std::vector<std::size_t> PackingSignature(const CyclePacking& packing) {
+    std::vector<std::size_t> result;
+    result.reserve(packing.GetGraph().VertexCount());
+    for (std::size_t i = 0; i < packing.GetGraph().VertexCount(); ++i) {
+        const std::optional<EdgeId> edge = packing.SelectedEdge(VertexId{i});
+        result.push_back(edge ? edge->value : packing.GetGraph().EdgeCount());
+    }
+    return result;
+}
+
+void TestGenome() {
+    const Genome parsed = Genome::Parse(" +1\t-2 -2\n+3 ");
+    Check(parsed.Size() == 4, "parse signed genome");
+    Check(parsed.CountLabel(2) == 2, "count duplicate labels");
+    Check(parsed.SignedGene(1) == -2, "preserve orientation");
+    std::ostringstream display;
+    display << parsed;
+    Check(display.str() == "+1 -2 -2 +3", "stable genome display");
+    Check(Genome::Parse("").Size() == 0, "parse empty genome");
+
+    for (const std::string text :
+         {"0", "-0", "+", "word", "1x", "2147483648", "-2147483648"}) {
+        CheckThrows<std::invalid_argument>([&] { (void)Genome::Parse(text); },
+                                           "reject malformed token " + text);
+    }
+    Genome copy = parsed;
+    Genome moved = std::move(copy);
+    Check(std::equal(moved.Genes().begin(),
+                     moved.Genes().end(),
+                     parsed.Genes().begin(),
+                     parsed.Genes().end()),
+          "Genome has value semantics");
+}
+
+struct ReferenceCase {
+    const char* s;
+    const char* p;
+    std::size_t vertices;
+    std::size_t edges;
+    std::size_t unmatched;
+    std::size_t gain;
+    std::size_t trials;
+    std::uint64_t seed;
+};
+
+void TestReferenceCases() {
+    const std::array cases{
+        ReferenceCase{"+1 +2 +3", "+1 +2 +3", 16, 14, 0, 4, 6, 11},
+        ReferenceCase{"+1 +2 +3 +4", "+1 -3 -2 +4", 20, 18, 0, 4, 6, 22},
+        ReferenceCase{"+1 +2 +1 -2 +3", "+1 -2 +1 +2 +3", 24, 30, 0, 4, 8, 33},
+        ReferenceCase{"+1 +2 +2 +3", "+2 -3 +4", 18, 15, 3, 2, 8, 44},
+        ReferenceCase{
+            "+1 -2 -2 -1 -2 +3", "+2 +2 -1 +2 -4 +3", 28, 38, 2, 4, 10, 42},
+    };
+    for (std::size_t case_index = 0; case_index < cases.size(); ++case_index) {
+        const ReferenceCase& fixture = cases[case_index];
+        const Genome s = Genome::Parse(fixture.s);
+        const Genome p = Genome::Parse(fixture.p);
+        const AdjacencyGraph graph = AdjacencyGraph::Build(s, p);
+        const std::string prefix =
+            "reference case " + std::to_string(case_index + 1);
+        Check(graph.IsValid(), prefix + " graph valid");
+        Check(graph.VertexCount() == fixture.vertices,
+              prefix + " vertex count");
+        Check(graph.EdgeCount() == fixture.edges,
+              prefix + " candidate edge count");
+
+        std::mt19937_64 rng(fixture.seed);
+        RandomPackingGenerator generator(graph, rng);
+        const CyclePacking packing = generator.Run({fixture.trials});
+        Check(packing.IsValidComplete(), prefix + " complete packing valid");
+        Check(packing.SelectedRedCount() == fixture.unmatched,
+              prefix + " unmatched count");
+        Check(packing.Cycles().size() == fixture.gain,
+              prefix + " reference gain");
+        for (std::size_t i = 0; i < s.Size(); ++i) {
+            const std::optional<OccurrenceIndex> partner =
+                packing.Partner(GenomeSide::kS, OccurrenceIndex{i});
+            if (partner) {
+                Check(s.Genes()[i].label == p.Genes()[partner->value].label,
+                      prefix + " matched labels agree");
+            }
+        }
+    }
+}
+
+void TestEmptyAndOneSided() {
+    for (const auto& [s_text, p_text, expected_red] :
+         std::array{std::tuple{"", "", std::size_t{0}},
+                    std::tuple{"+1", "", std::size_t{1}},
+                    std::tuple{"", "-1 +2", std::size_t{2}}}) {
+        const Genome s = Genome::Parse(s_text);
+        const Genome p = Genome::Parse(p_text);
+        const AdjacencyGraph graph = AdjacencyGraph::Build(s, p);
+        std::mt19937_64 rng(7);
+        RandomPackingGenerator generator(graph, rng);
+        CyclePacking packing(graph);
+        generator.Complete(packing);
+        Check(packing.IsValidComplete(), "empty/one-sided packing valid");
+        Check(packing.SelectedRedCount() == expected_red,
+              "empty/one-sided red count");
+    }
+}
+
+void TestOptionsAndReproducibility() {
+    const Genome s = Genome::Parse("+1 -2 -2 -1 -2 +3");
+    const Genome p = Genome::Parse("+2 +2 -1 +2 -4 +3");
+    const AdjacencyGraph graph = AdjacencyGraph::Build(s, p);
+    std::mt19937_64 rng_a(2024);
+    std::mt19937_64 rng_b(2024);
+    RandomPackingGenerator a(graph, rng_a);
+    RandomPackingGenerator b(graph, rng_b);
+    const CyclePacking packing_a = a.Run({32});
+    const CyclePacking packing_b = b.Run({32});
+    Check(PackingSignature(packing_a) == PackingSignature(packing_b),
+          "same engine state reproduces packing");
+
+    std::mt19937_64 rng_zero(1);
+    RandomPackingGenerator zero(graph, rng_zero);
+    CheckThrows<std::invalid_argument>([&] { (void)zero.Run({0}); },
+                                       "reject trials=0");
+
+    std::mt19937_64 rng_custom(2);
+    RandomPackingGenerator custom(
+        graph, rng_custom, [](const CyclePacking& packing) {
+            return -CycleCountGain(packing);
+        });
+    Check(custom.Run({4}).IsValidComplete(), "accept custom gain function");
+    CheckThrows<std::out_of_range>(
+        [&] {
+            (void)packing_a.Partner(GenomeSide::kS, OccurrenceIndex{s.Size()});
+        },
+        "reject invalid occurrence index");
+}
+
+std::uint32_t NextRandom(std::uint32_t& state) {
+    state = state * 1664525U + 1013904223U;
+    return state;
+}
+
+void TestGeneratedSmallGenomes() {
+    std::uint32_t state = 12345U;
+    for (std::size_t test = 0; test < 200; ++test) {
+        const std::size_t s_len = NextRandom(state) % 7U;
+        const std::size_t p_len = NextRandom(state) % 7U;
+        std::vector<int> s_values(s_len);
+        std::vector<int> p_values(p_len);
+        const auto fill = [&](std::vector<int>& values) {
+            for (int& value : values) {
+                value = 1 + static_cast<int>(NextRandom(state) % 3U);
+                if ((NextRandom(state) & 1U) != 0) {
+                    value = -value;
+                }
+            }
+        };
+        fill(s_values);
+        fill(p_values);
+        const Genome s = Genome::FromSigned(s_values);
+        const Genome p = Genome::FromSigned(p_values);
+        std::size_t expected_red = 0;
+        for (int label = 1; label <= 3; ++label) {
+            const std::size_t a = s.CountLabel(label);
+            const std::size_t b = p.CountLabel(label);
+            expected_red += a > b ? a - b : b - a;
+        }
+        const AdjacencyGraph graph = AdjacencyGraph::Build(s, p);
+        std::mt19937_64 rng(test + 1);
+        RandomPackingGenerator generator(graph, rng);
+        const CyclePacking packing = generator.Run({8});
+        Check(packing.IsValidComplete(),
+              "generated packing valid #" + std::to_string(test));
+        Check(packing.SelectedRedCount() == expected_red,
+              "generated red count #" + std::to_string(test));
+    }
+}
+
+
+Genome RandomGenome(std::uint32_t& state, std::size_t max_len, int labels) {
+    std::vector<int> values(NextRandom(state) % (max_len + 1));
+    for (int& value : values) {
+        value = 1 + static_cast<int>(NextRandom(state) %
+                                     static_cast<std::uint32_t>(labels));
+        if ((NextRandom(state) & 1U) != 0) {
+            value = -value;
+        }
+    }
+    return Genome::FromSigned(values);
+}
+
+std::size_t ExpectedRed(const Genome& s, const Genome& p, int labels) {
+    std::size_t expected = 0;
+    for (int label = 1; label <= labels; ++label) {
+        const std::size_t a = s.CountLabel(label);
+        const std::size_t b = p.CountLabel(label);
+        expected += a > b ? a - b : b - a;
+    }
+    return expected;
+}
+
+void TestIndelPotentialGain() {
+    // Same table as Siqueira2024/Examples.lean.
+    const std::array<std::size_t, 6> expected{0, 1, 2, 2, 3, 3};
+    for (std::size_t runs = 0; runs < expected.size(); ++runs) {
+        Check(IndelPotential(runs) == expected[runs], "indel potential table");
+    }
+
+    const Genome same = Genome::Parse("+1 -3 +2 +4");
+    const AdjacencyGraph same_graph = AdjacencyGraph::Build(same, same);
+    std::mt19937_64 rng(5);
+    RandomPackingGenerator generator(same_graph, rng);
+    const CyclePacking balanced = generator.Run({4});
+    Check(TotalIndelPotential(balanced) == 0, "no runs without indels");
+    Check(IndelPotentialGain(balanced) == CycleCountGain(balanced),
+          "gain equals cycle count without indels");
+
+    const AdjacencyGraph one_red = AdjacencyGraph::Build(
+        Genome::Parse("+1 +2 +3"), Genome::Parse("+1 +3"));
+    RandomPackingGenerator one_red_generator(one_red, rng);
+    const CyclePacking single = one_red_generator.Run({1});
+    Check(TotalIndelPotential(single) == 1, "one deleted gene: one run");
+    Check(IndelPotentialGain(single) == CycleCountGain(single) - 1,
+          "one deleted gene: gain = |H| - 1");
+
+    std::uint32_t state = 777U;
+    for (std::size_t test = 0; test < 200; ++test) {
+        const Genome s = RandomGenome(state, 7, 3);
+        const Genome p = RandomGenome(state, 7, 3);
+        const AdjacencyGraph graph = AdjacencyGraph::Build(s, p);
+        std::mt19937_64 engine(test);
+        RandomPackingGenerator random(graph, engine);
+        const CyclePacking packing = random.Run({1});
+        std::size_t red_in_cycles = 0;
+        for (const AlternatingCycle& cycle : packing.Cycles()) {
+            const std::size_t runs = CycleRunCount(packing, cycle);
+            Check(runs <= 1 || runs % 2 == 0,
+                  "runs are 0, 1 or even #" + std::to_string(test));
+            for (std::size_t i = 1; i < cycle.vertices.size(); i += 2) {
+                red_in_cycles +=
+                    graph.GetEdge(*packing.SelectedEdge(cycle.vertices[i]))
+                        .kind == EdgeKind::kRed;
+            }
+            Check(runs <= red_in_cycles + 1, "runs bounded by red edges");
+        }
+        Check(red_in_cycles == packing.SelectedRedCount(),
+              "every red edge lies on a cycle #" + std::to_string(test));
+    }
+}
+
+void TestTryAddCycle() {
+    const Genome s = Genome::Parse("+1 -2 -2 -1 -2 +3");
+    const Genome p = Genome::Parse("+2 +2 -1 +2 -4 +3");
+    const AdjacencyGraph graph = AdjacencyGraph::Build(s, p);
+    std::mt19937_64 rng(11);
+    RandomPackingGenerator generator(graph, rng);
+    const CyclePacking full = generator.Run({1});
+
+    CyclePacking copy(graph);
+    for (std::size_t i = 0; i < full.Cycles().size(); ++i) {
+        Check(copy.TryAddCycle(full, i), "re-adding own cycles succeeds");
+    }
+    Check(copy.IsValidComplete(), "re-added packing complete");
+    Check(PackingSignature(copy) == PackingSignature(full),
+          "re-added packing identical");
+    const std::vector<std::size_t> before = PackingSignature(copy);
+    Check(!copy.TryAddCycle(full, 0), "covered cycle rejected");
+    Check(PackingSignature(copy) == before, "rejection leaves packing intact");
+
+    const AdjacencyGraph other = AdjacencyGraph::Build(s, p);
+    CyclePacking foreign(other);
+    CheckThrows<std::invalid_argument>(
+        [&] { (void)foreign.TryAddCycle(full, 0); }, "reject foreign graph");
+}
+
+void TestCrossoverAndMutation() {
+    std::uint32_t state = 4242U;
+    for (std::size_t test = 0; test < 100; ++test) {
+        const Genome s = RandomGenome(state, 8, 3);
+        const Genome p = RandomGenome(state, 8, 3);
+        const AdjacencyGraph graph = AdjacencyGraph::Build(s, p);
+        std::mt19937_64 rng(test + 100);
+        RandomPackingGenerator generator(graph, rng);
+        GeneticAlgorithm ga(graph, rng);
+        const CyclePacking a = generator.Run({1});
+        const CyclePacking b = generator.Run({1});
+        const std::string id = " #" + std::to_string(test);
+
+        const CyclePacking child = ga.Crossover(a, b);
+        Check(child.IsValidComplete(), "crossover is a packing" + id);
+        Check(child.SelectedRedCount() == ExpectedRed(s, p, 3),
+              "crossover red count" + id);
+        Check(PackingSignature(ga.Crossover(a, a)) == PackingSignature(a),
+              "crossover with itself is identity" + id);
+
+        Check(PackingSignature(ga.Mutate(a, 0.0)) == PackingSignature(a),
+              "mutation rate 0 is identity" + id);
+        Check(ga.Mutate(a, 0.5).IsValidComplete(), "mutation is a packing" + id);
+        Check(ga.Mutate(a, 1.0).IsValidComplete(), "full mutation valid" + id);
+    }
+}
+
+void TestGeneticAlgorithm() {
+    const Genome s = Genome::Parse("+1 -2 -2 -1 -2 +3 +5 -4");
+    const Genome p = Genome::Parse("+2 +2 -1 +2 -4 +3 -5");
+    const AdjacencyGraph graph = AdjacencyGraph::Build(s, p);
+    const GeneticAlgorithmOptions options{200, 20, 0.2};
+
+    std::mt19937_64 rng_a(2024);
+    std::mt19937_64 rng_b(2024);
+    const GeneticAlgorithmResult a = GeneticAlgorithm(graph, rng_a).Run(options);
+    const GeneticAlgorithmResult b = GeneticAlgorithm(graph, rng_b).Run(options);
+    Check(a.best.IsValidComplete(), "GA returns a packing");
+    Check(PackingSignature(a.best) == PackingSignature(b.best),
+          "GA reproducible");
+    Check(a.best_gain == IndelPotentialGain(a.best), "GA reports its gain");
+    Check(a.generated == 200, "GA generates r individuals");
+    Check(a.best_gain_per_generation.size() == 10, "GA generation count");
+    Check(std::is_sorted(a.best_gain_per_generation.begin(),
+                         a.best_gain_per_generation.end()),
+          "elitism: best gain is non-decreasing");
+    Check(a.best_gain == a.best_gain_per_generation.back(),
+          "best of M equals best of last generation");
+
+    std::mt19937_64 rng(1);
+    GeneticAlgorithm ga(graph, rng);
+    CheckThrows<std::invalid_argument>(
+        [&] { (void)ga.Run({10, 0, 0.2}); }, "reject p = 0");
+    CheckThrows<std::invalid_argument>(
+        [&] { (void)ga.Run({10, 5, 1.5}); }, "reject m > 1");
+    Check(ga.Run({1, 3, 0.2}).best_gain_per_generation.size() == 1,
+          "r <= p keeps only P_0");
+
+    std::uint32_t state = 99U;
+    for (std::size_t test = 0; test < 30; ++test) {
+        const Genome gs = RandomGenome(state, 8, 4);
+        const Genome gp = RandomGenome(state, 8, 4);
+        const AdjacencyGraph g = AdjacencyGraph::Build(gs, gp);
+        std::mt19937_64 engine(test);
+        const GeneticAlgorithmResult r =
+            GeneticAlgorithm(g, engine).Run({40, 8, 0.3});
+        Check(r.best.IsValidComplete() &&
+                  r.best.SelectedRedCount() == ExpectedRed(gs, gp, 4),
+              "generated GA case #" + std::to_string(test));
+    }
+}
+
+}  // namespace
+
+int main() {
+    TestGenome();
+    TestReferenceCases();
+    TestEmptyAndOneSided();
+    TestOptionsAndReproducibility();
+    TestGeneratedSmallGenomes();
+    TestIndelPotentialGain();
+    TestTryAddCycle();
+    TestCrossoverAndMutation();
+    TestGeneticAlgorithm();
+    if (failures == 0) {
+        std::cout << "All C++ tests passed\n";
+    } else {
+        std::cerr << failures << " C++ test(s) failed\n";
+    }
+    return failures != 0;
+}

@@ -1,123 +1,73 @@
-CC      = gcc
-CFLAGS  = -Wall -Wextra -Werror -Iincludes
-AR      = ar
-ARFLAGS = rcs
+CXX      ?= c++
+CXXFLAGS ?= -std=c++20 -O2 -Wall -Wextra -Werror -pedantic-errors -Iinclude
+SANFLAGS  = -fsanitize=address,undefined -fno-omit-frame-pointer
+AR       ?= ar
+ARFLAGS   = rcs
 
-TARGET   = libgenome
-SRCS_DIR = srcs
-OBJS_DIR = objs
-DISTDIR  = dist
+SOURCES = src/algorithms/sbpbi.cpp \
+	  src/core/genome.cpp \
+	  src/graph/graph.cpp \
+	  src/io/io.cpp \
+	  src/permutation/permutation.cpp \
+	  src/sequeira/adjacency_graph.cpp \
+	  src/sequeira/cycle_packing.cpp \
+	  src/sequeira/gain.cpp \
+	  src/sequeira/genetic_algorithm.cpp \
+	  src/sequeira/random_packings.cpp
+TESTS = genome_cpp_tests genome_core_tests
+APP = genome
+LIBRARY = libgenome.a
+OBJ_DIR = .obj
+OBJECTS = $(patsubst %.cpp,$(OBJ_DIR)/%.o,$(SOURCES))
+DEPENDS = $(OBJECTS:.o=.d)
+HEADERS = $(shell find include -name '*.hpp')
+ALL_CPP = $(SOURCES) apps/genome_cli.cpp tests/genome_cpp_tests.cpp \
+	  tests/core_tests.cpp
 
-SRCS = $(wildcard $(SRCS_DIR)/*/*.c)
-OBJS = $(patsubst $(SRCS_DIR)/%.c, $(OBJS_DIR)/%.o, $(SRCS))
-LIB  = $(DISTDIR)/$(TARGET).a
+all: $(APP) $(LIBRARY)
 
-all: $(LIB)
-
-$(LIB): $(OBJS)
-	@mkdir -p $(DISTDIR)
+$(LIBRARY): $(OBJECTS)
 	$(AR) $(ARFLAGS) $@ $^
-	@echo "Archive created: $@"
 
-$(OBJS_DIR)/%.o: $(SRCS_DIR)/%.c
-	@mkdir -p $(dir $@)
-	$(CC) $(CFLAGS) -c $< -o $@
+$(OBJ_DIR)/%.o: %.cpp
+	@mkdir -p $(@D)
+	$(CXX) $(CXXFLAGS) -MMD -MP -MF $(@:.o=.d) -c $< -o $@
 
-clean:
-	rm -rf $(OBJS_DIR)
+-include $(DEPENDS)
 
-fclean: clean
-	rm -f $(LIB)
-	rm -f check all_check make_input benchmark
-	rm -f run_lp
-	rm -f log input
+$(APP): $(LIBRARY) apps/genome_cli.cpp $(HEADERS)
+	$(CXX) $(CXXFLAGS) apps/genome_cli.cpp -L. -lgenome -o $@
 
-re: fclean all
+genome_cpp_tests: $(LIBRARY) tests/genome_cpp_tests.cpp $(HEADERS)
+	$(CXX) $(CXXFLAGS) tests/genome_cpp_tests.cpp -L. -lgenome -o $@
+
+genome_core_tests: $(LIBRARY) tests/core_tests.cpp $(HEADERS)
+	$(CXX) $(CXXFLAGS) tests/core_tests.cpp -L. -lgenome -o $@
+
+test: $(TESTS)
+	./genome_cpp_tests
+	./genome_core_tests
+
+sanitize: clean
+	$(CXX) $(CXXFLAGS) $(SANFLAGS) $(SOURCES) \
+		tests/genome_cpp_tests.cpp -o genome_cpp_tests
+	$(CXX) $(CXXFLAGS) $(SANFLAGS) $(SOURCES) \
+		tests/core_tests.cpp -o genome_core_tests
+	ASAN_OPTIONS=detect_leaks=1 ./genome_cpp_tests
+	ASAN_OPTIONS=detect_leaks=1 ./genome_core_tests
 
 format:
-	find . -name "*.c" | xargs c_formatter_42
-	find . -name "*.h" | xargs c_formatter_42
+	clang-format --style=file -i $(ALL_CPP) $(HEADERS)
 
-# ---------------------------------------------------------------
-# sbpbi (Sorting by Prefix Block Interchanges)
-# ---------------------------------------------------------------
-# make sbpbi           -- 全ツールをビルド
-# 将来 make <algo> の形で他アルゴリズムを追加していく
+format-check:
+	clang-format --style=file --dry-run --Werror $(ALL_CPP) $(HEADERS)
 
-SBPBI = sbpbi
+lint:
+	clang-tidy --config-file=../.clang-tidy $(ALL_CPP) -- $(CXXFLAGS)
 
-check: $(LIB)
-	$(CC) $(CFLAGS) $(SBPBI)/check.c $(SBPBI)/approx_sbpbi.c $(SBPBI)/solve.c -L$(DISTDIR) -l$(TARGET:lib%=%) -lm -o check
+clean:
+	rm -rf $(OBJ_DIR)
+	rm -f $(APP) $(LIBRARY) $(TESTS)
 
-run-check: check
-	./check $(ARGS)
+.PHONY: all test sanitize format format-check lint clean
 
-all_check: $(LIB)
-	$(CC) $(CFLAGS) $(SBPBI)/all_check.c $(SBPBI)/approx_sbpbi.c $(SBPBI)/solve.c -L$(DISTDIR) -l$(TARGET:lib%=%) -lm -o all_check
-
-run-all_check: all_check
-	./all_check $(N)
-
-make_input: $(LIB)
-	$(CC) $(CFLAGS) $(SBPBI)/make_input.c -L$(DISTDIR) -l$(TARGET:lib%=%) -lm -o make_input
-
-gen: make_input
-	./make_input $(N)
-
-check-input: check make_input
-	cat input | xargs ./check
-
-benchmark: $(LIB)
-	$(CC) $(CFLAGS) $(SBPBI)/benchmark.c $(SBPBI)/approx_sbpbi.c $(SBPBI)/solve.c -L$(DISTDIR) -l$(TARGET:lib%=%) -lm -o benchmark
-
-run-benchmark: benchmark
-	./benchmark $(N) $(T)
-
-sbpbi: check all_check make_input benchmark
-
-# ---------------------------------------------------------------
-# Miranda (2021) λ-permutation algorithms
-# ---------------------------------------------------------------
-# make run_lp              -- ビルド
-# make run-lp ARGS="3 3 1 2"  -- 実行
-
-WORK     = work
-FDNS_DIR = $(WORK)/foundations
-FDNS_C   = $(FDNS_DIR)/perm_analysis.c $(FDNS_DIR)/reversal.c $(FDNS_DIR)/transposition.c
-LP_INV_C = $(WORK)/lp_inversions/lp_inversions.c
-LP_SCO_C = $(WORK)/lp_score/lp_score.c
-LP_BP_C  = $(WORK)/lp_breakpoints/lp_breakpoints.c
-LW_INV_C = $(WORK)/lw_inversion/lw_inversion.c
-LW_ENT_C = $(WORK)/lw_entropy/lw_entropy.c
-LW_PHI_C = $(WORK)/lw_phi/lw_phi.c
-LW_EXC_C = $(WORK)/lw_exact/lw_exact.c
-LP_SRC   = $(WORK)/run_lp.c $(FDNS_C) \
-           $(LP_INV_C) $(LP_SCO_C) $(LP_BP_C) \
-           $(LW_INV_C) $(LW_ENT_C) $(LW_PHI_C) $(LW_EXC_C)
-LP_INC   = -Iincludes -I$(FDNS_DIR) \
-           -I$(WORK)/lp_inversions -I$(WORK)/lp_score -I$(WORK)/lp_breakpoints \
-           -I$(WORK)/lw_inversion -I$(WORK)/lw_entropy \
-           -I$(WORK)/lw_phi -I$(WORK)/lw_exact
-
-run_lp: $(LIB)
-	$(CC) $(CFLAGS) $(LP_INC) $(LP_SRC) -L$(DISTDIR) -l$(TARGET:lib%=%) -lm -o run_lp
-	@echo "Built: run_lp"
-
-run-lp: run_lp
-	./run_lp $(ARGS)
-
-# ---------------------------------------------------------------
-# Misc
-# ---------------------------------------------------------------
-
-# Usage: make compile SRC=main.c
-# Optional: make compile SRC=main.c OUT=my_program
-compile: $(LIB)
-	$(CC) $(CFLAGS) $(SRC) -L$(DISTDIR) -l$(TARGET:lib%=%) -lm -o $(if $(OUT),$(OUT),$(basename $(SRC)))
-
-.PHONY: all clean fclean re compile format \
-        sbpbi \
-        check run-check all_check run-all_check \
-        make_input gen check-input \
-        benchmark run-benchmark \
-        run_lp run-lp
