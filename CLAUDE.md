@@ -4,99 +4,90 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project Overview
 
-A C library implementing the **Labarre (2018) ApproximateSBPBI** — a 2-approximation algorithm for Sorting by Prefix Block Interchanges (SBPBI). The project is transitioning toward a general-purpose genome rearrangement analysis library with constraint-based algorithm selection.
+A C++20 library for genome rearrangement analysis, plus a Lean 4 project (`formal/`) that
+verifies claims of the papers in `docs/`. Implemented so far:
 
-## Build Commands
+- Labarre (2018) ApproximateSBPBI (Sorting by Prefix Block Interchanges, 2-approximation)
+- Signed genomes with repeated genes and unbalanced content
+- Siqueira et al. (2024): adjacency graph, cycle packings, Random Packings (Sect. 3),
+  Genetic Algorithm (Sect. 4), indel-potential gain `g(H) = |H| − Σλ(C)` (Sect. 5)
 
-```bash
-# Build the library → dist/libgenome.a
-make
+The old C implementation was removed (it is in git history); do not reintroduce it.
+`docs/cpp_rewrite/` records the C→C++ migration.
 
-# Build SBPBI tools (check, all_check, make_input, benchmark)
-make sbpbi
-
-# Compile a custom program against the library
-make compile SRC=file.c [OUT=output_name]
-```
-
-## Test Commands
+## Build / Test
 
 ```bash
-cd tests && make run    # Compile and run all tests
-cd tests && make clean  # Remove test artifacts
+make            # libgenome.a + CLI ./genome   (Makefile uses -O2)
+make test       # tests/genome_cpp_tests.cpp (Siqueira) + tests/core_tests.cpp (rest)
+make sanitize   # ASan/UBSan build of the tests
+make format     # clang-format (Google-based, 4 spaces, 80 cols)
 ```
 
-Tests use a custom C framework (`tests/test_framework.h`) with global counters `g_passed` / `g_failed`. All randomized tests use seed `42` for reproducibility.
+`CMakeLists.txt` builds the same sources; keep its source list in sync with the `Makefile`.
 
-## SBPBI Tools (after `make sbpbi`)
+CLI: `./genome sbpbi|exhaustive|generate|benchmark|random-packing|genetic-algorithm ...`
+(run without arguments for usage).
 
-```bash
-make run-check ARGS="5 3 2 4 1"   # Run algorithm on a single permutation
-make run-all_check N=7             # Exhaustive check for all permutations of size N
-make gen N=10 && make check-input  # Generate random permutation and run check
-make run-benchmark N=100 T=1000    # Benchmark with statistics
-```
+Tests use a minimal in-file `Check(...)` framework, not an external library. Randomized
+tests use fixed seeds so they are reproducible.
 
 ## Architecture
 
 ```
 genome-lib/
-├── srcs/
-│   ├── matrix/      # Matrix operations
-│   ├── graph/       # Graph generation, analysis, and conversion
-│   ├── permutation/ # Permutation operations and breakpoint graph
-│   ├── io/          # File I/O (read/write/GNL)
-│   └── utils/       # Utilities, memory, sorting, strings
-├── objs/            # Compiled object files (mirrors srcs/ structure)
-├── sbpbi/           # SBPBI algorithm tool implementations
-├── includes/        # Public headers
-│   ├── lib.h        # Umbrella header (include this to get everything)
-│   ├── types.h      # Struct definitions (Edge, Vertex, Node, t_bp_graph)
-│   ├── matrix.h     # Matrix operations
-│   ├── graph.h      # Graph gen + analysis + conversion
-│   ├── permutation.h# Permutation operations
-│   ├── io.h         # I/O + strings
-│   ├── sort.h       # Comparators and sorting
-│   ├── utils.h      # Edge/vertex/node/array/print utilities
-│   ├── memory.h     # xmalloc, memory_dump, global externs
-│   ├── approx_sbpbi.h # SBPBI algorithm context and functions
-│   └── get_next_line.h
-├── tests/           # Test suite (12+ modules)
-├── dist/            # Output: libgenome.a
-└── docs/            # Design docs, roadmap, algorithm notes
+├── include/genome/<module>/*.hpp   # public headers
+├── src/<module>/*.cpp              # implementation
+├── apps/genome_cli.cpp             # CLI
+├── tests/                          # genome_cpp_tests.cpp, core_tests.cpp
+├── docs/                           # papers, notes, plans (docs/README.md is the index)
+├── formal/                         # Lean 4 verification (Lake project)
+└── sites/                          # separate visualizer site (own git repo)
 ```
 
-The library compiles to `dist/libgenome.a`. Object files go to `objs/<subdir>/`.
+| Module | Namespace | Role |
+|---|---|---|
+| `core/` | `genome` | `Gene`, `Genome` (signed, repeats), `Matrix<T>` |
+| `permutation/` | `genome` | `Permutation`, `BreakpointGraph` |
+| `graph/` | `genome::graph` | directed/undirected graphs, generators, line graph |
+| `io/` | `genome::io` | matrix/permutation file I/O |
+| `algorithms/` | `genome::algorithms` | `ApproximateSbpbi` |
+| `sequeira/` | `genome::sequeira` | `AdjacencyGraph`, `CyclePacking`, `RandomPackingGenerator`, `gain.hpp`, `GeneticAlgorithm` |
 
-| srcs subdir | Header | Role |
-|-------------|--------|------|
-| `matrix/` | `matrix.h` | Integer/double matrix gen and operations |
-| `graph/` | `graph.h` | Random graph gen, structural analysis, format conversion |
-| `permutation/` | `permutation.h` | Identity, composition, breakpoints, cycle detection, breakpoint graph |
-| `io/` | `io.h` | Read/write matrix files, GNL, ft_split/ft_strtrim |
-| `utils/` (sort) | `sort.h` | Comparators and list sorting |
-| `utils/` (mem) | `memory.h` | xmalloc/xfree, memory_dump, global mem counters |
-| `utils/` (rest) | `utils.h` | Edge/vertex/node ops, array/basic/char/free/math/print |
+Design rules for the Siqueira code: typed IDs (`VertexId`, `EdgeId`, `OccurrenceIndex`);
+gain functions (`GainFunction`) and `std::mt19937_64` are injected by the caller;
+`CyclePacking` invariants are checked by `IsValidPartial`/`IsValidComplete`, and every
+operation that adds cycles keeps the packing partial (`TryAddCycle`, `Complete`).
 
 ## Code Conventions
 
-- **Memory**: Use `xmalloc`/`xfree` exclusively — never mix with raw `malloc`/`free`. Global `mem` tracks current usage; `mem_peak` tracks the peak.
-- **Output**: Use `printf` only. Do not use `puts` or `write`.
-- **Compiler flags**: `-Wall -Wextra -Werror -Iincludes` — all warnings are errors.
-- **Math**: Link with `-lm` when using math functions.
+- C++20, `-Wall -Wextra -Werror -pedantic-errors`; all warnings are errors.
+- RAII / value types (`std::vector`, `std::span`, `std::optional`); no raw owning pointers.
+- Errors are reported with exceptions (`std::invalid_argument`, `PackingError`, ...).
+- Run `make test` and `make sanitize` after changes.
 
-## Known Issues (see `docs/roadmap.md`)
+## Lean Formalization (`formal/`)
 
-- `gen_rand_tree`: crashes on `n < 3`
-- `gen_rand_bigraph`: heap-buffer-overflow when `a ≠ b`
-- Mixed `malloc`/`xmalloc` usage in some files
-- `cmp_double_*` functions return inconsistent values
-- Naming inconsistency: `len_edge_list` vs `count_*` style
+`formal/` is a Lean 4 + Mathlib project that verifies claims of the papers in `docs/`.
+Libraries: `GenomeLib` (paper-independent: potential method, signed strings with repeats,
+partial→complete solution systems, population search/GA), `Miranda2020` (`docs/miranda/`),
+`Siqueira2024` (`docs/sequeira/`). New papers go in `formal/<Author><Year>/` and reuse
+`GenomeLib`; promote generally useful pieces into `GenomeLib`. See `formal/README.md` for the
+claim → theorem tables. When the C++ code implements a paper algorithm, its tests should
+check the properties proved in Lean (e.g. GA elitism ⇒ best gain non-decreasing).
+
+```bash
+cd formal && lake exe cache get   # first time only
+cd formal && lake build           # verify everything
+```
+
+- Import only the Mathlib modules you need (not `import Mathlib`): loading all of Mathlib takes minutes on this machine.
+- No `sorry` / `native_decide`; keep it that way.
+- `formal/.lake/` (~7.5GB) is git-ignored.
 
 ## Docs
 
-- `docs/overview.md` — module inventory, global variables, design promises
-- `docs/sbpbi_algorithm.md` — SBPBI algorithm details and cycle decomposition
-- `docs/data_structures.md` — struct definitions and memory design
-- `docs/patterns.md` — future constraint system for genome algorithm selection
-- `docs/roadmap.md` — bug list and refactoring targets
+- `docs/README.md` — index of all documents
+- `docs/cpp_rewrite/` — C→C++ migration, behavioral spec, reference cases
+- `docs/sequeira/`, `docs/miranda/`, `docs/labarre/` — per-paper PDFs, notes, plans
+- `docs/archive/` — old experiment code, not built

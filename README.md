@@ -1,68 +1,64 @@
 # genome-lib
 
-Labarre (2018) のブロック交換ソートアルゴリズム (ApproximateSbpbi) の実装ライブラリです。
+ゲノム再配置アルゴリズムのC++20ライブラリです。主に次を含みます。
+
+- Labarre (2018) ApproximateSBPBI
+- 符号付き・重複あり・不均衡ゲノムの基本表現
+- Siqueira et al. (2024) 第3節 Random Packings、第4節 Genetic Algorithm、
+  第5節 indel potentialによるgain
+- 論文の主張のLean 4による検証（[formal/](formal/README.md)）
+
+以前のCコードは削除済みで、gitの履歴から参照できます。C++移行の判断と対応関係は
+[C++書き直し資料](docs/cpp_rewrite/README.md) を参照してください。
+ドキュメント全体の入り口は [docs/README.md](docs/README.md) です。
 
 ## ビルド
 
 ```bash
-# ライブラリをビルド
-make
-
-# sbpbi の全ツールを一括ビルド
-make sbpbi
+make            # libgenome.a と CLI ./genome
+make test       # 全テスト
+make sanitize   # AddressSanitizer/UndefinedBehaviorSanitizer付きテスト
+make format     # clang-format
 ```
 
-## ツール一覧
+CMake（`CMakeLists.txt`）でも同じソースをビルドできます。
 
-### check
-1つの順列に対してアルゴリズムを実行し、ログと統計情報を出力します。
+公開ヘッダは `include/genome/` 以下、実装は `src/` 以下です。
+
+## CLI
 
 ```bash
-make check
-make run-check ARGS="5 3 2 4 1"
+./genome sbpbi 5 3 2 4 1
+./genome exhaustive 7
+./genome generate 10 42
+./genome benchmark 100 1000 42
+
+# random-packing "S" "P" [trial数] [seed]
+./genome random-packing "+1 -2 -2 -1 -2 +3" "+2 +2 -1 +2 -4 +3" 100 42
+
+# genetic-algorithm "S" "P" [r] [p] [m] [seed]
+./genome genetic-algorithm "+1 -2 -2 -1 -2 +3" "+2 +2 -1 +2 -4 +3" 1000 100 0.2 42
 ```
 
-### all_check
-サイズ `n` の全順列を網羅し、最大操作数とその順列を出力します（小さい `n` 向け）。
+- ゲノムは `+1 -2 -2 +3` の形で引数ごと引用符で囲みます。
+- 重複ラベルとS/Pで異なる長さを許可します。
+- 論文の左右番兵は内部で作るため、`+0` などは入力しません。
+- `random-packing` のgainはcycle数、`genetic-algorithm` のgainは論文第5節の
+  `g(H) = |H| − Σλ(C)` です。
+- `genetic-algorithm` の省略値は論文の実験と同じ `r=1000, p=100, m=0.2` です。
+  出力の `best gain per generation` はelitismにより単調非減少です。
+- seedを同じにすると同じ結果を再現できます。省略値は42です。
 
-```bash
-make all_check
-make run-all_check N=7
-```
+## Siqueira et al. (2024) のAPI
 
-### make_input
-サイズ `n` のランダムな順列を生成し、ファイル `input` に書き出します。
+| ヘッダ | 内容 |
+|---|---|
+| `sequeira/adjacency_graph.hpp` | adjacency graph `G(S, P)` |
+| `sequeira/cycle_packing.hpp` | partial/complete packing、validator、`TryAddCycle` |
+| `sequeira/random_packings.hpp` | `BFS_PACK`（`Complete`）とAlgorithm 1 |
+| `sequeira/gain.hpp` | run数 `Λ(C)`、indel potential `λ(C)`、gain `g(H)` |
+| `sequeira/genetic_algorithm.hpp` | Algorithm 2（selection, crossover, mutation, elitism） |
 
-```bash
-make make_input
-make gen N=10
-```
-
-### check-input
-`make gen` で生成した `input` ファイルの内容を `check` で実行します。
-
-```bash
-make check-input
-```
-
-### benchmark
-ランダムな順列を `trials` 回生成してアルゴリズムを実行し、実行時間と操作数の統計を出力します。
-
-```bash
-make benchmark
-make run-benchmark N=100 T=1000
-```
-
-## 典型的なワークフロー
-
-```bash
-# ランダムな順列を1つ生成して確認する
-make gen N=8
-make check-input
-
-# 小さい n で最悪ケースを全探索する
-make run-all_check N=7
-
-# 実行時間を統計的に計測する
-make run-benchmark N=100 T=1000
-```
+gain関数と `std::mt19937_64` は呼び出し側から注入します。
+各関数の性質（BFS_PACKが必ず完成する、elitismで最良gainが減らない など）は
+`formal/Siqueira2024/` でLeanにより証明されており、C++テストは同じ性質を検査します。

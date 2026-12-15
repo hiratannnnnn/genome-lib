@@ -1,22 +1,27 @@
-# プロジェクト構造と依存関係
+# 現在のC++実装のプロジェクト構造と依存関係
+
+> 旧 `srcs/`, `includes/`, `sbpbi/`, `work/sequeira/` はC参照実装であり、
+> 既定ビルドには含まれない。
 
 この文書では、コードをどの層に置くか、各層をどうビルドするかの基準だけを定める。アルゴリズムの仕様や証明は、各プロジェクトの個別ドキュメントで扱う。
 
 ## 基本構造
 
 ```text
-srcs/ + includes/
-    ↓  再利用可能なライブラリ
-dist/libgenome.a
-    ↓
-sbpbi/                 work/<project>/
-独立したプロジェクト     進行中のプロジェクト
+cpp/include/genome/   公開C++20 API
+        ↓
+cpp/src/              実装
+        ↓
+cpp/libgenome.a       静的ライブラリ
+        ↓
+cpp/genome            統合CLI
 ```
 
-- `srcs/` と `includes/`：プロジェクトに依存しない基盤ライブラリ
-- `tests/`：基盤ライブラリのAPIと不変条件を検証するテスト
-- `sbpbi/`：独立した成果物として扱うSBPBIプロジェクト
-- `work/`：設計・API・実験結果がまだ固まっていないプロジェクト
+- `cpp/include/genome/`：core、graph、permutation、io、algorithms、sequeira
+- `cpp/src/`：公開APIの実装
+- `cpp/tests/`：一般APIと論文固有不変条件のテスト
+- `cpp/apps/`：薄いCLI層
+- `srcs/`, `includes/`, `sbpbi/`, `tests/`, `work/sequeira/`：旧C参照実装
 - `docs/`：構造文書、アルゴリズム資料、実装計画
 
 ## 依存関係
@@ -24,30 +29,28 @@ sbpbi/                 work/<project>/
 依存は原則として上位から下位への一方向にする。
 
 ```text
-core library  ←  sbpbi
-              ←  work/<project-a>
-              ←  work/<project-b>
+apps/tests → algorithms/sequeira → graph/permutation/core/io
 ```
 
-- `srcs/` は `sbpbi/` や `work/` のコードを参照しない
-- プロジェクトは、基盤ライブラリの公開ヘッダと`dist/libgenome.a`を通して利用する
-- プロジェクト間で他のプロジェクトのソースを直接includeしない
-- `work/` 内のプロジェクト同士を依存させる場合は、依存を明示し、将来の分離を妨げない形にする
+- 公開コードは `cpp/include/genome/` のヘッダを通して利用する
+- `core` は論文固有アルゴリズムへ依存しない
+- CLIはアルゴリズムを所有せず、入力変換と表示だけを行う
+- CとC++のオブジェクトを同じ成果物へ混在させない
 
 ルートのMakefileは全コードの詳細を持つ場所ではなく、基盤と各プロジェクトのビルドを束ねる場所とする。各プロジェクトは自身のMakefileを持ち、単独でビルドできるようにする。
 
 ```bash
-make                   # 基盤ライブラリ
-make sbpbi             # 基盤ライブラリ + SBPBIツール
-make -C tests run      # 基盤ライブラリのテスト
-make -C work/<project> # 進行中プロジェクト
+make                   # C++ライブラリ + CLI
+make cpp-test          # C++テスト
+make cpp-sanitize      # ASan + UBSan
+make legacy-c          # 旧C参照ライブラリ
 ```
 
 生成物はソースと分離し、ライブラリ・プロジェクト・テストの生成物が互いに衝突しないようにする。生成物はGitで管理しない。
 
 ## コードを移す基準
 
-### `srcs/`へ移す
+### `cpp/core`, `cpp/graph`, `cpp/permutation`, `cpp/io`へ移す
 
 次を満たす、一般的で再利用可能な機能を置く。
 
@@ -56,11 +59,13 @@ make -C work/<project> # 進行中プロジェクト
 - 独立したテストを持つ
 - 複数のプロジェクトから利用する価値がある
 
-行列、一般的なグラフ、順列、入出力、メモリ管理などが候補になる。名称が似ていても、特定アルゴリズムのための処理は基盤に含めない。
+行列、一般的なグラフ、順列、入出力などが候補になる。メモリ管理はRAIIと
+標準コンテナに任せ、独自allocator APIは公開しない。名称が似ていても、
+特定アルゴリズムのための処理は基盤に含めない。
 
 ### 独立したプロジェクトへ移す
 
-次を満たす機能は、`sbpbi/`または新しいプロジェクトディレクトリに置く。
+次を満たす機能は、`cpp/algorithms/`または論文固有namespaceに置く。
 
 - 独自の目的、アルゴリズム、実行方法がある
 - 基盤ライブラリを利用するが、基盤そのものではない
@@ -74,7 +79,8 @@ make -C work/<project> # 進行中プロジェクト
 - 論文の解釈や実装方針が確定していない
 - 他のコードから再利用できるか判断できない
 
-`work/`は一時置き場ではなく、昇格前の隔離された開発領域とする。各サブプロジェクトには、目的・現在の状態・ビルド方法・昇格条件を短いREADMEで残す。
+`work/`は旧C参照・実験資料の保存場所であり、C++既定ビルドから直接リンクしない。
+新規の安定実装は `cpp/` に置き、実験だけを隔離する。
 
 ## テストの境界
 
