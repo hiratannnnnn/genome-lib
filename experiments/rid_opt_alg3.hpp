@@ -112,6 +112,7 @@ int RolloutAlgorithm3(Str s, Str p, Complete&& complete) {
 // Insertion-first normal form without the lb restriction: any insertions into
 // S (P-only genes) and into P (S-only genes), then reversals.  Exhaustive with
 // cost bound `limit`; returns min total or limit+1.
+inline constexpr std::size_t kInsertionFirstMaxSeen = 4'000'000;
 inline int InsertionFirst(const Str& s0, const Str& p0, int limit) {
     int best = limit + 1;
     std::unordered_map<std::pair<Str, Str>, int, PairKey> seen;
@@ -119,6 +120,9 @@ inline int InsertionFirst(const Str& s0, const Str& p0, int limit) {
         if (used >= best) return;
         auto key = std::make_pair(s, p);
         if (auto it = seen.find(key); it != seen.end() && it->second <= used) return;
+        // `seen` only prunes, so dropping it is safe; this bounds memory
+        // (an uncapped run of rid_validate gen 1 grew to 57GB).
+        if (seen.size() >= kInsertionFirstMaxSeen) seen.clear();
         seen[key] = used;
         const auto ms = Missing(s, p), mp = Missing(p, s);
         if (ms.empty() && mp.empty()) {

@@ -2,8 +2,11 @@
 // P = common genes 1..c in identity order with P-only genes inserted
 // (all positions and signs); S = every signed arrangement of 1..c plus the
 // S-only genes.
+// Usage: c a b [shard shards [exact]]: only P templates with index % shards
+// == shard are checked; exact = ida (default) or if (InsertionFirst, Sect. 4).
 #include <iostream>
 #include <map>
+#include <string>
 
 #include "genome/core/genome.hpp"
 #include "genome/sequeira/distance.hpp"
@@ -35,6 +38,9 @@ int main(int argc, char** argv) {
     const int c = std::atoi(argv[1]);
     const int a = std::atoi(argv[2]);  // S-only
     const int b = std::atoi(argv[3]);  // P-only
+    const int shard = argc > 5 ? std::atoi(argv[4]) : 0;
+    const int shards = argc > 5 ? std::atoi(argv[5]) : 1;
+    const bool insertion_first = argc > 6 && std::string(argv[6]) == "if";
     // P templates: identity of common genes with P-only genes inserted.
     std::vector<Str> ps;
     {
@@ -69,7 +75,9 @@ int main(int argc, char** argv) {
     long count = 0, gaps = 0;
     std::map<std::pair<int, int>, long> by_d;  // (d, alg3-d) -> count
     double worst = 0;
-    for (const Str& p : ps) {
+    for (std::size_t pi = 0; pi < ps.size(); ++pi) {
+        if (static_cast<int>(pi % static_cast<std::size_t>(shards)) != shard) continue;
+        const Str& p = ps[pi];
         ForEachSigned(sbase, [&](const Str& s) {
             ++count;
             const auto gs = genome::Genome::FromSigned(s);
@@ -77,7 +85,7 @@ int main(int argc, char** argv) {
             const int lb = rid::LowerBound(s, p).lb;
             const int alg = static_cast<int>(sq::ImprovedReversalIndelDistance(gs, gp).operations.size());
             int d = lb;
-            if (alg > lb) d = rid::IdaDistance(s, p);
+            if (alg > lb) d = insertion_first ? rid::InsertionFirst(s, p, alg) : rid::IdaDistance(s, p);
             by_d[{d, alg - d}]++;
             if (alg != d) ++gaps;
             if (d > 0 && static_cast<double>(alg) / d > worst) {
@@ -87,7 +95,7 @@ int main(int argc, char** argv) {
             }
         });
     }
-    std::cout << "c=" << c << " a=" << a << " b=" << b << " instances " << count
+    std::cout << "c=" << c << " a=" << a << " b=" << b << " shard " << shard << '/' << shards << " instances " << count
               << " alg3!=d " << gaps << " worst " << worst << '\n';
     for (auto& [k, v] : by_d)
         if (k.second > 0) std::cout << "  d=" << k.first << " excess=" << k.second << ": " << v << '\n';
