@@ -177,7 +177,9 @@ Miranda2020/
 C++ 実装（`include/genome/sequeira/`）との対応：`RandomPackingGenerator::Complete` ↔ `bfsPack_spec`、
 `GeneticAlgorithm::Crossover`/`Mutate` ↔ `crossover_spec`/`mutation_spec`（`CyclePacking::TryAddCycle` が
 `Assignment.add` の「部分パッキングを保つときだけ追加」に当たる）、`GeneticAlgorithmResult::best_gain_per_generation`
-の単調性 ↔ `geneticAlgorithm_monotone`、`IndelPotential` ↔ `indelPot`。C++ テスト（`tests/genome_cpp_tests.cpp`）は
+の単調性 ↔ `geneticAlgorithm_monotone`、`IndelPotential` ↔ `indelPot`、`ReversalIndelDistance` ↔
+`algorithm3_correct`（出力列が S を P に変換）・`lemma1`（REM_RUN ごとに lb がちょうど1減ることを実行時に検査）・
+`number_of_indels`（挿入回数 = Σλ）・`theorem1`（長さ ≤ 1.5·lb をテストで確認）。C++ テスト（`tests/genome_cpp_tests.cpp`）は
 これらの性質を検査しています。C++ では run 数を「サイクルを一周したとき red edge の属するゲノムが切り替わる回数
 （切り替わりがなければ 1）」として数えており、論文が引用する「run 数は 0, 1 か偶数」が定義から従います。
 
@@ -227,6 +229,13 @@ C++ 実装（`include/genome/sequeira/`）との対応：`RandomPackingGenerator
   同じです。M を保持しなくても結果は変わりません。
 - **Theorem 1** の本文では「ALG(S, P)」と書かれていますが、Algorithm 3 での名前は「R_ALG」です。また証明中の
   「each reversal applied in P will be converted into a deletion」は、文脈上「insertion」の誤りと思われます。
+- **C++ 実装で分かったこと（REM_RUN）**：
+  - 挿入列 Q の向きは「run を辿る向きに black edge b を通過するとき、b が左→右なら Q を逆順にする」という一つの規則で、
+    run が1つの場合も複数の場合も正しく動きます（Lemma 1 を 300 個のランダムな例で実行時に検査）。論文では run が
+    1つの場合だけ反転条件が逆（「右→左なら逆順」）に書かれていますが、これは b を通過する向きの取り方の違いと思われます。
+  - lb の |Σ_SP| には両端の記号 +0 と +(M+1) を含める必要があります（含めないと同一の文字列で lb = −2 になる）。
+  - packing で付け替えた文字列では lb = |Σ_SP| − 1 − g(H) がちょうど成り立ちます（テストで確認）。したがって
+    RP/GA で gain を最大化することは、この下界を最小化することと同じです。
 
 ## 今後の課題
 

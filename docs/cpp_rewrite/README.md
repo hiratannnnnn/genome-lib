@@ -54,7 +54,10 @@ make -C tests run
 - `graph::Graph`：有向／無向、重み、変換、生成、line graph
 - `Permutation` / `BreakpointGraph` / `ApproximateSbpbi`
 - `io`：RAII streamと例外によるmatrix/permutation I/O
-- `genome` CLI：SBPBI、全探索、生成、benchmark、Random Packings、GA
+- `distance.hpp`：第5節の下界lb、`REM_RUN`、Algorithm 3、packingによるortholog付け替え
+- `reversal.hpp`：符号付き反転距離（Hannenhalli–Pevzner）と最適反転列。n ≤ 7の全符号付き順列で
+  BFSの厳密値と一致することを確認済み
+- `genome` CLI：SBPBI、全探索、生成、benchmark、Random Packings、GA、RID
 
 実行方法：
 
@@ -97,10 +100,12 @@ CとC++で乱数ライブラリが異なるため、同じ数値seedから同一
 
 ## 対象外
 
-第4節のGenetic Algorithmと第5節のindel potential/gainは実装済み。
+第4節のGenetic Algorithmと第5節（gain、`REM_RUN`、RIDのAlgorithm 3）は実装済み。
 残りは次のとおり。
 
-- 第5節のRID/RTID距離計算（`REM_RUN` による挿入列の生成とreversal/transposition列）
+- RTID（transpositionを含む距離）用のR_ALG
+- `SortByReversals` の高速化（現在は距離オラクルによる貪欲法でO(n^5)）
+- 第6節の実験の再現（シミュレーションデータ生成、MSOAR/ILPとの比較）
 - 文字列ラベルの生物学的データ形式
 - 大規模入力向けのimplicit gray-edge最適化
 - GUIによるgraph可視化

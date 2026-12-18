@@ -10,7 +10,12 @@ verifies claims of the papers in `docs/`. Implemented so far:
 - Labarre (2018) ApproximateSBPBI (Sorting by Prefix Block Interchanges, 2-approximation)
 - Signed genomes with repeated genes and unbalanced content
 - Siqueira et al. (2024): adjacency graph, cycle packings, Random Packings (Sect. 3),
-  Genetic Algorithm (Sect. 4), indel-potential gain `g(H) = |H| − Σλ(C)` (Sect. 5)
+  Genetic Algorithm (Sect. 4), indel-potential gain `g(H) = |H| − Σλ(C)`, REM_RUN and
+  the reversal+indel distance Algorithm 3 (Sect. 5), ortholog relabeling by a packing
+- An improved Algorithm 3 (`ImprovedReversalIndelDistance`: REM_RUN choices + merged
+  two-run insertions + rollout) that matched the exact distance on every checked instance;
+  brute-force tools and results are in `experiments/` and `docs/sequeira/findings_rid.md`
+- Exact signed reversal distance (Hannenhalli–Pevzner) and optimal reversal sequences
 
 The old C implementation was removed (it is in git history); do not reintroduce it.
 `docs/cpp_rewrite/` records the C→C++ migration.
@@ -26,7 +31,7 @@ make format     # clang-format (Google-based, 4 spaces, 80 cols)
 
 `CMakeLists.txt` builds the same sources; keep its source list in sync with the `Makefile`.
 
-CLI: `./genome sbpbi|exhaustive|generate|benchmark|random-packing|genetic-algorithm ...`
+CLI: `./genome sbpbi|exhaustive|generate|benchmark|random-packing|genetic-algorithm|rid ...`
 (run without arguments for usage).
 
 Tests use a minimal in-file `Check(...)` framework, not an external library. Randomized
@@ -40,6 +45,7 @@ genome-lib/
 ├── src/<module>/*.cpp              # implementation
 ├── apps/genome_cli.cpp             # CLI
 ├── tests/                          # genome_cpp_tests.cpp, core_tests.cpp
+├── experiments/                    # brute-force research tools (not built by make)
 ├── docs/                           # papers, notes, plans (docs/README.md is the index)
 ├── formal/                         # Lean 4 verification (Lake project)
 └── sites/                          # separate visualizer site (own git repo)
@@ -51,8 +57,8 @@ genome-lib/
 | `permutation/` | `genome` | `Permutation`, `BreakpointGraph` |
 | `graph/` | `genome::graph` | directed/undirected graphs, generators, line graph |
 | `io/` | `genome::io` | matrix/permutation file I/O |
-| `algorithms/` | `genome::algorithms` | `ApproximateSbpbi` |
-| `sequeira/` | `genome::sequeira` | `AdjacencyGraph`, `CyclePacking`, `RandomPackingGenerator`, `gain.hpp`, `GeneticAlgorithm` |
+| `algorithms/` | `genome::algorithms` | `ApproximateSbpbi`, reversal distance (`reversal.hpp`) |
+| `sequeira/` | `genome::sequeira` | `AdjacencyGraph`, `CyclePacking`, `RandomPackingGenerator`, `gain.hpp`, `GeneticAlgorithm`, `distance.hpp`, `ReplicaFreeDiagram` |
 
 Design rules for the Siqueira code: typed IDs (`VertexId`, `EdgeId`, `OccurrenceIndex`);
 gain functions (`GainFunction`) and `std::mt19937_64` are injected by the caller;
@@ -86,6 +92,9 @@ cd formal && lake build           # verify everything
 - `formal/.lake/` (~7.5GB) is git-ignored.
 
 ## Docs
+
+- `docs/sequeira/handoff_rid.md` — current research task (RID algorithm), environment and next steps
+- `docs/sequeira/findings_rid.md` — research results on Algorithm 3 and the improved algorithm
 
 - `docs/README.md` — index of all documents
 - `docs/cpp_rewrite/` — C→C++ migration, behavioral spec, reference cases

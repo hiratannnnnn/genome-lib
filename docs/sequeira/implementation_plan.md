@@ -1,8 +1,8 @@
 # Siqueira et al. (2024) 実装に向けた基盤整理
 
 > **現状（2026-12）**：C実装は削除され、C++版（`include/genome/sequeira/`,
-> `src/sequeira/`）に第3章Random Packings、第4章GA、第5章のgain
-> `g(H) = |H| − Σλ(C)` まで実装済み。第5章の距離計算（`REM_RUN`）は未実装。
+> `src/sequeira/`）に第3章Random Packings、第4章GA、第5章（gain、`REM_RUN`、
+> RIDのAlgorithm 3）まで実装済み。RTIDと第6章の実験再現は未着手。
 > 各主張のLean検証は `formal/Siqueira2024/` にある。以下はC実装時代の設計記録である。
 
 ## 1. 目的と結論
