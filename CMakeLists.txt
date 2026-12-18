@@ -4,6 +4,7 @@ project(genome_cpp LANGUAGES CXX)
 option(GENOME_ENABLE_SANITIZERS "Enable address and undefined sanitizers" OFF)
 
 add_library(genome_cpp
+    src/algorithms/reversal.cpp
     src/algorithms/sbpbi.cpp
     src/core/genome.cpp
     src/graph/graph.cpp
@@ -11,6 +12,8 @@ add_library(genome_cpp
     src/permutation/permutation.cpp
     src/sequeira/adjacency_graph.cpp
     src/sequeira/cycle_packing.cpp
+    src/sequeira/distance.cpp
+    src/sequeira/replica_free_diagram.cpp
     src/sequeira/gain.cpp
     src/sequeira/genetic_algorithm.cpp
     src/sequeira/random_packings.cpp)

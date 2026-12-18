@@ -4,13 +4,16 @@ SANFLAGS  = -fsanitize=address,undefined -fno-omit-frame-pointer
 AR       ?= ar
 ARFLAGS   = rcs
 
-SOURCES = src/algorithms/sbpbi.cpp \
+SOURCES = src/algorithms/reversal.cpp \
+	  src/algorithms/sbpbi.cpp \
 	  src/core/genome.cpp \
 	  src/graph/graph.cpp \
 	  src/io/io.cpp \
 	  src/permutation/permutation.cpp \
 	  src/sequeira/adjacency_graph.cpp \
 	  src/sequeira/cycle_packing.cpp \
+	  src/sequeira/distance.cpp \
+	  src/sequeira/replica_free_diagram.cpp \
 	  src/sequeira/gain.cpp \
 	  src/sequeira/genetic_algorithm.cpp \
 	  src/sequeira/random_packings.cpp

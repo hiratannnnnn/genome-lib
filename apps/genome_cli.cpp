@@ -15,6 +15,7 @@
 #include "genome/algorithms/sbpbi.hpp"
 #include "genome/core/genome.hpp"
 #include "genome/permutation/permutation.hpp"
+#include "genome/sequeira/distance.hpp"
 #include "genome/sequeira/genetic_algorithm.hpp"
 #include "genome/sequeira/random_packings.hpp"
 
@@ -265,6 +266,83 @@ void RunGeneticAlgorithm(std::span<char*> arguments) {
     PrintAssignments(s, p, result.best);
 }
 
+bool HasReplicas(const Genome& genome) {
+    for (const auto& gene : genome.Genes()) {
+        if (genome.CountLabel(gene.label) > 1) {
+            return true;
+        }
+    }
+    return false;
+}
+
+void PrintValues(const std::vector<int>& values) {
+    for (std::size_t i = 0; i < values.size(); ++i) {
+        std::cout << (i == 0 ? "" : " ") << (values[i] > 0 ? "+" : "")
+                  << values[i];
+    }
+}
+
+void RunRid(std::span<char*> arguments) {
+    namespace sq = genome::sequeira;
+    if (arguments.size() < 2 || arguments.size() > 3) {
+        throw std::invalid_argument("rid requires S P [seed]");
+    }
+    Genome s = Genome::Parse(arguments[0]);
+    Genome p = Genome::Parse(arguments[1]);
+    const std::uint64_t seed =
+        arguments.size() == 3 ? ParseSeed(arguments[2]) : 42;
+    if (HasReplicas(s) || HasReplicas(p)) {
+        // Assign orthologs with the GA, then work on the relabeled strings.
+        const AdjacencyGraph graph = AdjacencyGraph::Build(s, p);
+        std::mt19937_64 engine(seed);
+        const sq::GeneticAlgorithmResult ga =
+            sq::GeneticAlgorithm(graph, engine).Run();
+        std::cout << "replicas: assigned orthologs by the genetic algorithm"
+                  << " (gain " << ga.best_gain << ")\n";
+        PrintAssignments(s, p, ga.best);
+        sq::ReplicaFreePair pair = sq::RelabelByPacking(s, p, ga.best);
+        s = std::move(pair.s);
+        p = std::move(pair.p);
+        std::cout << "relabeled S: " << s << "\nrelabeled P: " << p << '\n';
+    }
+    const sq::RidResult paper = sq::ReversalIndelDistance(s, p);
+    const sq::RidResult result = sq::ImprovedReversalIndelDistance(s, p);
+    std::cout << "lower bound: " << result.lower_bound
+              << "\nAlgorithm 3 (paper): " << paper.operations.size()
+              << "\nindels: " << result.indels
+              << "\nreversals: " << result.reversals
+              << "\ntotal: " << result.operations.size()
+              << "\ncertified optimal: "
+              << (result.certified_optimal ? "yes (total = lower bound)"
+                                           : "not certified")
+              << '\n';
+    std::vector<int> current;
+    for (std::size_t i = 0; i < s.Size(); ++i) {
+        current.push_back(s.SignedGene(i));
+    }
+    std::cout << "  ";
+    PrintValues(current);
+    std::cout << '\n';
+    for (const sq::Operation& operation : result.operations) {
+        current = sq::ApplyOperation(current, operation);
+        switch (operation.kind) {
+            case sq::Operation::Kind::kReversal:
+                std::cout << "rev [" << operation.first << ", "
+                          << operation.last << "]: ";
+                break;
+            case sq::Operation::Kind::kInsertion:
+                std::cout << "ins at " << operation.first << ": ";
+                break;
+            case sq::Operation::Kind::kDeletion:
+                std::cout << "del [" << operation.first << ", "
+                          << operation.last << "]: ";
+                break;
+        }
+        PrintValues(current);
+        std::cout << '\n';
+    }
+}
+
 void PrintUsage() {
     std::cerr << "usage:\n"
               << "  genome sbpbi <p1> ... <pn>\n"
@@ -272,7 +350,8 @@ void PrintUsage() {
               << "  genome generate <n> [seed]\n"
               << "  genome benchmark <n> <trials> [seed]\n"
               << "  genome random-packing \"S\" \"P\" [trials] [seed]\n"
-              << "  genome genetic-algorithm \"S\" \"P\" [r] [p] [m] [seed]\n";
+              << "  genome genetic-algorithm \"S\" \"P\" [r] [p] [m] [seed]\n"
+              << "  genome rid \"S\" \"P\" [seed]\n";
 }
 
 }  // namespace
@@ -298,6 +377,8 @@ int main(int argc, char** argv) {
             RunRandomPacking(arguments);
         } else if (command == "genetic-algorithm") {
             RunGeneticAlgorithm(arguments);
+        } else if (command == "rid") {
+            RunRid(arguments);
         } else {
             PrintUsage();
             return 1;

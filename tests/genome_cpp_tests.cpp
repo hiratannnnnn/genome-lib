@@ -11,8 +11,10 @@
 #include <vector>
 
 #include "genome/core/genome.hpp"
+#include "genome/sequeira/distance.hpp"
 #include "genome/sequeira/genetic_algorithm.hpp"
 #include "genome/sequeira/random_packings.hpp"
+#include "genome/sequeira/replica_free_diagram.hpp"
 
 using genome::Genome;
 using namespace genome::sequeira;
@@ -385,6 +387,165 @@ void TestGeneticAlgorithm() {
     }
 }
 
+std::vector<int> SignedValuesOf(const Genome& genome) {
+    std::vector<int> values;
+    for (std::size_t i = 0; i < genome.Size(); ++i) {
+        values.push_back(genome.SignedGene(i));
+    }
+    return values;
+}
+
+// A string without replicas over a random subset of {1..labels}.
+Genome RandomReplicaFree(std::mt19937_64& rng, int labels, double keep) {
+    std::vector<int> values;
+    std::bernoulli_distribution take(keep);
+    for (int label = 1; label <= labels; ++label) {
+        if (take(rng)) {
+            values.push_back((rng() & 1U) != 0 ? label : -label);
+        }
+    }
+    std::shuffle(values.begin(), values.end(), rng);
+    return Genome::FromSigned(values);
+}
+
+void TestDistance() {
+    // Figure 5: inserting Q = (+1 +7 -9) to the right of +2 in P is one
+    // REM_RUN, so lb drops by exactly one (Lemma 1).
+    const Genome s = Genome::Parse("-10 +2 +1 -4 +9 -7 +5");
+    const Genome p = Genome::Parse("+2 +3 -8 +4 +5 -6");
+    const Genome p_after = Genome::Parse("+2 +1 +7 -9 +3 -8 +4 +5 -6");
+    Check(RidLowerBound(s, p_after) + 1 == RidLowerBound(s, p),
+          "Figure 5 insertion decreases lb by one");
+    const Genome same = Genome::Parse("+1 -2 +3");
+    Check(RidLowerBound(same, same) == 0, "lb of equal strings is 0");
+    Check(!FindRemRun(same, same), "no run without indels");
+    CheckThrows<std::invalid_argument>(
+        [&] { (void)RidLowerBound(Genome::Parse("+1 +1"), same); },
+        "reject replicas");
+
+    std::mt19937_64 rng(31);
+    for (std::size_t test = 0; test < 300; ++test) {
+        const int labels = 2 + static_cast<int>(test % 12);
+        const Genome a = RandomReplicaFree(rng, labels, 0.7);
+        const Genome b = RandomReplicaFree(rng, labels, 0.7);
+        const std::string id = " #" + std::to_string(test);
+        const AdjacencyGraph graph = AdjacencyGraph::Build(a, b);
+        std::mt19937_64 engine(test);
+        RandomPackingGenerator generator(graph, engine);
+        const std::size_t potential =
+            TotalIndelPotential(generator.Run({1}));
+
+        RidResult result;
+        try {
+            result = ReversalIndelDistance(a, b);
+        } catch (const std::exception& error) {
+            Check(false, std::string("Algorithm 3 failed: ") + error.what() +
+                             id);
+            continue;
+        }
+        Check(ApplyOperations(SignedValuesOf(a), result.operations) ==
+                  SignedValuesOf(b),
+              "Algorithm 3 transforms S into P" + id);
+        Check(result.indels == potential, "number of indels = sum lambda" + id);
+        const int total = static_cast<int>(result.operations.size());
+        Check(result.lower_bound <= total, "lb is a lower bound" + id);
+        Check(2 * total <= 3 * result.lower_bound,
+              "Theorem 1: at most 1.5 lb" + id);
+    }
+}
+
+void TestImprovedDistance() {
+    // Exact distances below were computed by brute force
+    // (experiments/rid_exact.hpp); see docs/sequeira/findings_rid.md.
+    struct Known {
+        const char* s;
+        const char* p;
+        int exact;
+    };
+    const std::array<Known, 5> known{{
+        // Two runs merged into one insertion (+9 -8) beat any REM_RUN choice.
+        {"+1 +3 +2 +4 +6 +5 +7", "+1 +2 +3 -9 +4 -8 +5 +6 +7", 7},
+        {"-1 +3 +2", "+1 +4 +2 +3", 4},
+        {"+2 +5 +3 -4 +1", "+1 +2 +3 +4 +6 +5 +7", 6},
+        {"-10 +2 +1 -4 +9 -7 +5", "+2 +3 -8 +4 +5 -6", 5},
+        // The greedy alone gives 16 here; the tie search finds 15.
+        {"+1 +3 +2 +4 +6 +5 -16 +7 +9 +8 +10 -17 +12 +11 +13",
+         "+1 +2 -15 +3 +4 +5 -18 +6 +7 +14 +8 +9 +10 +11 +12 +13", 15},
+    }};
+    for (const Known& k : known) {
+        const Genome s = Genome::Parse(k.s);
+        const Genome p = Genome::Parse(k.p);
+        const RidResult improved = ImprovedReversalIndelDistance(s, p);
+        const std::string id = std::string(" for ") + k.s;
+        Check(static_cast<int>(improved.operations.size()) == k.exact,
+              "improved algorithm is optimal" + id);
+        Check(ApplyOperations(SignedValuesOf(s), improved.operations) ==
+                  SignedValuesOf(p),
+              "improved result transforms S into P" + id);
+    }
+    const RidResult rem_run = ReversalIndelDistance(
+        Genome::Parse(known[0].s), Genome::Parse(known[0].p));
+    Check(rem_run.operations.size() == 8 && !rem_run.certified_optimal,
+          "REM_RUN alone needs 8 operations on the merge example");
+
+    std::mt19937_64 rng(77);
+    for (std::size_t test = 0; test < 300; ++test) {
+        const int labels = 2 + static_cast<int>(test % 12);
+        const Genome a = RandomReplicaFree(rng, labels, 0.7);
+        const Genome b = RandomReplicaFree(rng, labels, 0.7);
+        const std::string id = " #" + std::to_string(test);
+        const std::vector<int> av = SignedValuesOf(a);
+        const std::vector<int> bv = SignedValuesOf(b);
+        const ReplicaFreeDiagram diagram(av, bv);
+        Check(diagram.LowerBound() == RidLowerBound(a, b),
+              "fast diagram lb = graph lb" + id);
+        const auto key = [](const std::vector<RemRunInsertion>& runs) {
+            std::vector<std::tuple<int, std::size_t, std::vector<int>>> k;
+            for (const RemRunInsertion& r : runs) {
+                k.emplace_back(static_cast<int>(r.side), r.position, r.genes);
+            }
+            std::sort(k.begin(), k.end());
+            return k;
+        };
+        Check(key(diagram.RemRuns(false)) == key(AllRemRuns(a, b)),
+              "fast diagram REM_RUNs = graph REM_RUNs" + id);
+        const RidResult base = ReversalIndelDistance(a, b);
+        const RidResult improved = ImprovedReversalIndelDistance(a, b);
+        Check(ApplyOperations(av, improved.operations) == bv,
+              "improved result transforms S into P" + id);
+        Check(improved.operations.size() <= base.operations.size(),
+              "improved is never longer than Algorithm 3" + id);
+        Check(improved.lower_bound <=
+                  static_cast<int>(improved.operations.size()),
+              "lb is a lower bound" + id);
+        Check(improved.certified_optimal ==
+                  (static_cast<int>(improved.operations.size()) ==
+                   improved.lower_bound),
+              "certified iff total = lb" + id);
+    }
+}
+
+void TestOrthologPipeline() {
+    std::uint32_t state = 2026U;
+    for (std::size_t test = 0; test < 100; ++test) {
+        const Genome s = RandomGenome(state, 9, 4);
+        const Genome p = RandomGenome(state, 9, 4);
+        const std::string id = " #" + std::to_string(test);
+        const AdjacencyGraph graph = AdjacencyGraph::Build(s, p);
+        std::mt19937_64 rng(test);
+        const GeneticAlgorithmResult ga =
+            GeneticAlgorithm(graph, rng).Run({40, 8, 0.2});
+        const ReplicaFreePair pair = RelabelByPacking(s, p, ga.best);
+        Check(RidLowerBound(pair.s, pair.p) ==
+                  static_cast<int>(pair.matched) + 1 - ga.best_gain,
+              "lb = |Sigma_SP| - 1 - gain after relabeling" + id);
+        const RidResult rid = ReversalIndelDistance(pair.s, pair.p);
+        Check(ApplyOperations(SignedValuesOf(pair.s), rid.operations) ==
+                  SignedValuesOf(pair.p),
+              "pipeline result transforms S into P" + id);
+    }
+}
+
 }  // namespace
 
 int main() {
@@ -397,6 +558,9 @@ int main() {
     TestTryAddCycle();
     TestCrossoverAndMutation();
     TestGeneticAlgorithm();
+    TestDistance();
+    TestImprovedDistance();
+    TestOrthologPipeline();
     if (failures == 0) {
         std::cout << "All C++ tests passed\n";
     } else {

@@ -1,12 +1,16 @@
 #include <algorithm>
 #include <array>
+#include <deque>
 #include <filesystem>
+#include <map>
+#include <numeric>
 #include <iostream>
 #include <random>
 #include <stdexcept>
 #include <string>
 #include <vector>
 
+#include "genome/algorithms/reversal.hpp"
 #include "genome/algorithms/sbpbi.hpp"
 #include "genome/core/matrix.hpp"
 #include "genome/graph/graph.hpp"
@@ -160,9 +164,87 @@ void TestIo() {
     std::filesystem::remove(path);
 }
 
+// Exact reversal distances to the identity of all signed permutations of size
+// n, by breadth-first search from the identity (reversals are involutions).
+std::map<std::vector<int>, std::size_t> BruteForceReversalDistances(int n) {
+    std::vector<int> identity(static_cast<std::size_t>(n));
+    std::iota(identity.begin(), identity.end(), 1);
+    std::map<std::vector<int>, std::size_t> distance{{identity, 0}};
+    std::deque<std::vector<int>> queue{identity};
+    while (!queue.empty()) {
+        const std::vector<int> current = queue.front();
+        queue.pop_front();
+        const std::size_t d = distance[current];
+        for (std::size_t first = 0; first < current.size(); ++first) {
+            for (std::size_t last = first; last < current.size(); ++last) {
+                std::vector<int> next =
+                    genome::algorithms::ApplyReversal(current, {first, last});
+                if (distance.emplace(next, d + 1).second) {
+                    queue.push_back(std::move(next));
+                }
+            }
+        }
+    }
+    return distance;
+}
+
+void TestReversalDistance() {
+    using genome::algorithms::AnalyzeReversals;
+    using genome::algorithms::ReversalDistance;
+    using genome::algorithms::SortByReversals;
+    Check(ReversalDistance(std::vector<int>{}) == 0, "empty permutation");
+    Check(ReversalDistance(std::vector<int>{-1}) == 1, "single negative");
+    // +3 +2 +1 is the smallest permutation with a hurdle.
+    const auto hurdle = AnalyzeReversals(std::vector<int>{3, 2, 1});
+    Check(hurdle.hurdles == 1 && hurdle.distance == 3, "hurdle example");
+    for (const std::vector<int>& bad : {std::vector<int>{1, 1},
+                                        std::vector<int>{0},
+                                        std::vector<int>{1, 3}}) {
+        CheckThrows<std::invalid_argument>(
+            [&] { (void)ReversalDistance(bad); }, "reject non-permutation");
+    }
+
+    std::size_t with_hurdles = 0;
+    for (int n = 1; n <= 6; ++n) {
+        for (const auto& [permutation, expected] :
+             BruteForceReversalDistances(n)) {
+            const auto analysis = AnalyzeReversals(permutation);
+            with_hurdles += analysis.hurdles > 0;
+            if (analysis.distance != expected) {
+                Check(false, "Hannenhalli-Pevzner formula, n=" +
+                                 std::to_string(n));
+                break;
+            }
+        }
+    }
+    Check(with_hurdles > 0, "brute force covers permutations with hurdles");
+
+    std::mt19937_64 rng(42);
+    for (int test = 0; test < 20; ++test) {
+        std::vector<int> values(12);
+        std::iota(values.begin(), values.end(), 1);
+        std::shuffle(values.begin(), values.end(), rng);
+        for (int& value : values) {
+            if ((rng() & 1U) != 0) {
+                value = -value;
+            }
+        }
+        const auto sequence = SortByReversals(values);
+        std::vector<int> current = values;
+        for (const auto& reversal : sequence) {
+            current = genome::algorithms::ApplyReversal(current, reversal);
+        }
+        Check(std::is_sorted(current.begin(), current.end()) &&
+                  current.front() == 1 &&
+                  sequence.size() == ReversalDistance(values),
+              "optimal sorting sequence");
+    }
+}
+
 }  // namespace
 
 int main() {
+    TestReversalDistance();
     TestMatrix();
     TestGraph();
     TestPermutation();

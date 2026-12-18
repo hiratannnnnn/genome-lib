@@ -14,3 +14,7 @@ index.html
 
 # Lean (Lake build cache / Mathlib)
 formal/.lake/
+
+# Experiment binaries and outputs
+/bin/
+/out/
