@@ -19,6 +19,7 @@ genome-lib で読んでいる論文の主張を Lean 4 + Mathlib で証明する
 | `SignedString.lean` | 重複・欠損を許す符号付き遺伝子列、`occ`・アルファベット、逆位・転置・挿入・削除、操作列、挿入列の取り消し | Siqueira (Sec 2, 5) |
 | `Completion.lean` | 「部分解を1ステップずつ完全解に伸ばす」手続きの抽象化。任意の選び方で停止し、完全解に到達する。貪欲挿入（交叉）、除去してからの再完成（突然変異） | Siqueira (Sec 3–4) |
 | `Search.lean` | サンプルの最良選択、エリート保存、GA の世代列（妥当性の保存、最良値の単調性、出力が全個体を支配すること） | Siqueira (Sec 3–4) |
+| `NormalForm.lean` | 反転・挿入・削除の列は、種類ごとの回数を変えずに「挿入 → 反転 → 削除」の順に並べ替えられる（隣り合う2手の入れ替え3種） | RID の研究（`docs/sequeira/findings_rid.md` 4 節） |
 
 ---
 
@@ -212,6 +213,7 @@ C++ 実装（`include/genome/sequeira/`）との対応：`RandomPackingGenerator
 | Algorithm 3：出力の操作列は S を P に変換し、挿入の回数はちょうど Σλ(C) | `algorithm3_correct`, `number_of_indels`, `GenomeLib.SString.undo_insertions` | ✅ |
 | Theorem 1：1.5 近似 | `theorem1` | 🟡 引用されている2つの結果（Willing 2021 の下界、Brito 2021 Thm 7）を仮定として置いた |
 | Fig. 1/2・Fig. 5 の数値 | `Examples.lean` | ✅ `decide` で検証 |
+| （論文外、findings_rid.md 4 節）反転＋indel の最適解は「挿入 → 反転 → 削除」の順に取れる | `GenomeLib.SString.normal_form`, `normal_form_ops` | ✅ 種類ごとの回数を保ったまま並べ替えられることを示した。距離の定義そのものは Lean に置いていないが、任意の解（特に最適解）に同じ長さの正規形の解があることがそのまま従う |
 
 ## 検証して分かった論文の注意点
 
