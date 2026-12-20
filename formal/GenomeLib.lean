@@ -5,3 +5,4 @@ import GenomeLib.Completion
 import GenomeLib.Search
 import GenomeLib.NormalForm
 import GenomeLib.Contraction
+import GenomeLib.Flanks
