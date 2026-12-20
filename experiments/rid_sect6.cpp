@@ -7,6 +7,8 @@
 // the paper's Algorithm 3 and ImprovedReversalIndelDistance are compared
 // with the lower bound.  Usage: O sigma pairs seed
 #include <chrono>
+#include <cstdlib>
+#include <fstream>
 #include <iomanip>
 #include <iostream>
 #include <random>
@@ -44,12 +46,19 @@ int main(int, char** argv) {
         const auto pair = sq::RelabelByPacking(gs, gp, ga.best);
         const double ga_sec = Since(t0);
         std::cerr << "pair " << t << " ga done " << ga_sec << "s gain " << ga.best_gain << std::endl;
+        // RID_SECT6_DUMP=file: append each relabeled pair as "S | P".
+        if (const char* path = std::getenv("RID_SECT6_DUMP")) {
+            std::ofstream dump(path, std::ios::app);
+            dump << "pair " << t << " | " << pair.s << " | " << pair.p << '\n';
+        }
+        // RID_SECT6_SKIP_IMPROVED=1: only the GA and Algorithm 3.
+        const bool skip_improved = std::getenv("RID_SECT6_SKIP_IMPROVED") != nullptr;
         t0 = Clock::now();
         const auto a3 = sq::ReversalIndelDistance(pair.s, pair.p);
         const double a3_sec = Since(t0);
         std::cerr << "pair " << t << " alg3 " << a3.operations.size() << " lb " << a3.lower_bound << std::endl;
         t0 = Clock::now();
-        const auto imp = sq::ImprovedReversalIndelDistance(pair.s, pair.p, rid::LibOptions());
+        const auto imp = skip_improved ? a3 : sq::ImprovedReversalIndelDistance(pair.s, pair.p, rid::LibOptions());
         const double imp_sec = Since(t0);
         std::cout << "pair " << t << " gain " << ga.best_gain << " lb " << imp.lower_bound << " alg3 " << a3.operations.size()
                   << " improved " << imp.operations.size() << " ga " << ga_sec << "s alg3 " << a3_sec << "s improved " << imp_sec << "s" << std::endl;
