@@ -48,6 +48,7 @@ inline std::vector<RunBlocks> AllRunBlocks(const Str& s, const Str& p) {
 // Move set: mode 1 = paper REM_RUN only; 2 = + any run block anywhere;
 // 3 = + concatenation of two run blocks (same target) anywhere.
 // 4 = + concatenation of three run blocks (see the end of the function).
+// m >= 5 = + concatenations of up to m-1 run blocks.
 template <class F>
 void ForEachMoveSet(const Str& s, const Str& p, int mode, F&& visit) {
     ForEachRemRun(s, p, visit);
@@ -90,6 +91,26 @@ void ForEachMoveSet(const Str& s, const Str& p, int mode, F&& visit) {
                             place(runs[i].target, abc);
                         }
             }
+    // mode m >= 5 = + concatenations of 4 .. m-1 distinct run blocks.
+    for (int len = 4; len < mode; ++len) {
+        std::vector<int> used(runs.size(), 0);
+        Str block;
+        auto rec = [&](auto&& self, int depth, int target) -> void {
+            if (depth == len) { place(target, block); return; }
+            for (std::size_t r = 0; r < runs.size(); ++r) {
+                if (used[r] || (depth > 0 && runs[r].target != target)) continue;
+                used[r] = 1;
+                for (const Str& b : runs[r].blocks) {
+                    const std::size_t keep = block.size();
+                    block.insert(block.end(), b.begin(), b.end());
+                    self(self, depth + 1, runs[r].target);
+                    block.resize(keep);
+                }
+                used[r] = 0;
+            }
+        };
+        rec(rec, 0, 0);
+    }
 }
 
 inline int OptOverMoves(const Str& s0, const Str& p0, int mode) {
