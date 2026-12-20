@@ -489,6 +489,7 @@ void TestImprovedDistance() {
     ImprovedRidOptions earlier;         // the defaults before 2026-12-20
     earlier.merge_three_runs = false;
     earlier.limited_discrepancy = false;
+    earlier.max_bound_nodes = 0;
     const std::array<Known, 2> misses{{
         {"+1 +2 +3 +4 +5 +22 +7 +6 +8 +10 +9 +11 +13 +12 +18 +14 +16 -21 +15 "
          "+17",
@@ -523,6 +524,26 @@ void TestImprovedDistance() {
                   ImprovedReversalIndelDistance(s, p, earlier).operations.size()) ==
                   k.exact + 1,
               "earlier options miss by one" + id);
+    }
+    // Four hurdle motifs of miss A ("1231", findings_rid.md 8.5): two-run
+    // moves reach lb = d = 16, but the ranking and tie search alone return
+    // 17; the branch and bound finds 16.
+    {
+        const Genome s = Genome::Parse(
+            "+1 +14 +3 +2 +4 +6 +5 +16 +7 +9 -18 +8 +10 +20 +12 +11 +13");
+        const Genome p = Genome::Parse(
+            "+1 +2 +3 -15 +4 +5 -17 +6 +7 +19 +8 +9 +10 +11 +12 -21 +13");
+        const RidResult improved = ImprovedReversalIndelDistance(s, p);
+        Check(improved.operations.size() == 16 && improved.certified_optimal,
+              "branch and bound reaches lb on four hurdle motifs");
+        Check(ApplyOperations(SignedValuesOf(s), improved.operations) ==
+                  SignedValuesOf(p),
+              "branch and bound result transforms S into P");
+        ImprovedRidOptions no_bound;
+        no_bound.max_bound_nodes = 0;
+        Check(ImprovedReversalIndelDistance(s, p, no_bound).operations.size() ==
+                  17,
+              "without branch and bound the four motifs miss by one");
     }
 
     const RidResult rem_run = ReversalIndelDistance(

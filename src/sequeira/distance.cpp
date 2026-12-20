@@ -695,6 +695,125 @@ private:
     std::map<std::pair<State, int>, Result> memo_;
 };
 
+// A second admissible bound that sees hurdles: every solution sorts the common
+// genes by its reversals (formal/GenomeLib/Contraction.lean,
+// rid_reversals_common), and each genome with genes missing from the other
+// needs at least one insertion.
+std::size_t CommonReversalBound(const std::vector<int>& s,
+                                const std::vector<int>& p) {
+    std::set<int> in_s;
+    std::set<int> in_p;
+    for (const int x : s) {
+        in_s.insert(std::abs(x));
+    }
+    for (const int x : p) {
+        in_p.insert(std::abs(x));
+    }
+    std::vector<int> common_s;
+    std::vector<int> common_p;
+    for (const int x : s) {
+        if (in_p.count(std::abs(x)) != 0) {
+            common_s.push_back(x);
+        }
+    }
+    for (const int x : p) {
+        if (in_s.count(std::abs(x)) != 0) {
+            common_p.push_back(x);
+        }
+    }
+    const std::size_t indels = (common_s.size() < s.size() ? 1 : 0) +
+                               (common_p.size() < p.size() ? 1 : 0);
+    return indels + algorithms::ReversalDistance(
+                        RelativePermutation(common_s, common_p));
+}
+
+// Branch and bound over the same moves: a sequence of insertions whose total
+// (insertions + reversal distance at the end) is at most `bound`.  lb is
+// admissible, so a state whose lb exceeds the remaining budget fails; failed
+// (state, budget) pairs are remembered.  Moves are tried in the order of
+// 1 + Algorithm 3.  Running out of the node budget is not a failure.
+class BoundSearch {
+public:
+    explicit BoundSearch(const ImprovedRidOptions& options)
+        : options_(options) {}
+
+    std::optional<std::vector<Candidate>> Find(const std::vector<int>& s,
+                                               const std::vector<int>& p,
+                                               std::size_t bound) {
+        std::vector<Candidate> path;
+        if (Feasible(s, p, bound, path)) {
+            return path;
+        }
+        return std::nullopt;
+    }
+
+    bool Exhausted() const { return nodes_ >= options_.max_bound_nodes; }
+
+private:
+    using State = std::pair<std::vector<int>, std::vector<int>>;
+
+    bool Feasible(const std::vector<int>& s, const std::vector<int>& p,
+                  std::size_t budget, std::vector<Candidate>& path) {
+        if (SameGenes(s, p)) {
+            return algorithms::ReversalDistance(RelativePermutation(s, p)) <=
+                   budget;
+        }
+        const int lb = ReplicaFreeDiagram(s, p).LowerBound();
+        if (lb > static_cast<int>(budget) || budget == 0) {
+            return false;
+        }
+        auto key = std::make_pair(State{s, p}, budget);
+        if (failed_.count(key) != 0 || Exhausted()) {
+            return false;
+        }
+        if (CommonReversalBound(s, p) > budget) {
+            failed_.insert(std::move(key));
+            return false;
+        }
+        ++nodes_;
+        std::vector<std::pair<std::size_t, Candidate>> order;
+        for (const Candidate& move : Moves(s, p, options_)) {
+            const auto [next_s, next_p] = ImprovedSearch::Apply(s, p, move);
+            const int next_lb = ReplicaFreeDiagram(next_s, next_p).LowerBound();
+            if (1 + static_cast<std::size_t>(std::max(0, next_lb)) > budget) {
+                continue;
+            }
+            order.emplace_back(1 + Algorithm3Length(next_s, next_p), move);
+        }
+        std::stable_sort(order.begin(), order.end(),
+                         [](const auto& a, const auto& b) {
+                             return a.first < b.first;
+                         });
+        for (const auto& [value, move] : order) {
+            const auto [next_s, next_p] = ImprovedSearch::Apply(s, p, move);
+            path.push_back(move);
+            if (Feasible(next_s, next_p, budget - 1, path)) {
+                return true;
+            }
+            path.pop_back();
+            if (Exhausted()) {
+                return false;  // unknown, not failed
+            }
+        }
+        failed_.insert(std::move(key));
+        return false;
+    }
+
+    ImprovedRidOptions options_;
+    std::size_t nodes_ = 0;
+    std::set<std::pair<State, std::size_t>> failed_;
+};
+
+// Total cost of inserting `path` and then sorting by reversals.
+std::size_t PathTotal(std::vector<int> s, std::vector<int> p,
+                      const std::vector<Candidate>& path) {
+    for (const Candidate& move : path) {
+        std::tie(s, p) = ImprovedSearch::Apply(s, p, move);
+    }
+    return path.size() +
+           algorithms::ReversalDistance(RelativePermutation(s, p));
+}
+
 }  // namespace
 
 RidResult ImprovedReversalIndelDistance(const Genome& s,
@@ -723,6 +842,22 @@ RidResult ImprovedReversalIndelDistance(const Genome& s,
             path.push_back(*entry.move);
             std::tie(s_now, p_now) =
                 ImprovedSearch::Apply(s_now, p_now, *entry.move);
+        }
+    }
+    if (options.max_bound_nodes > 0) {
+        const std::size_t lower = static_cast<std::size_t>(
+            std::max(0, baseline.lower_bound));
+        std::size_t total = std::min(PathTotal(s_values, p_values, path),
+                                     baseline.operations.size());
+        BoundSearch bound_search(options);
+        while (total > lower && !bound_search.Exhausted()) {
+            const auto shorter =
+                bound_search.Find(s_values, p_values, total - 1);
+            if (!shorter) {
+                break;
+            }
+            path = *shorter;
+            total = PathTotal(s_values, p_values, path);
         }
     }
     std::vector<Operation> s_insertions;

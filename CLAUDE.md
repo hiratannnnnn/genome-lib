@@ -12,9 +12,10 @@ verifies claims of the papers in `docs/`. Implemented so far:
 - Siqueira et al. (2024): adjacency graph, cycle packings, Random Packings (Sect. 3),
   Genetic Algorithm (Sect. 4), indel-potential gain `g(H) = |H| − Σλ(C)`, REM_RUN and
   the reversal+indel distance Algorithm 3 (Sect. 5), ortholog relabeling by a packing
-- An improved Algorithm 3 (`ImprovedReversalIndelDistance`: REM_RUN choices + merged
-  two-run insertions + rollout) that matched the exact distance on every checked instance;
-  brute-force tools and results are in `experiments/` and `docs/sequeira/findings_rid.md`
+- An improved Algorithm 3 (`ImprovedReversalIndelDistance`: REM_RUN choices + insertions
+  of up to three merged runs, ranked by rollout, limited discrepancy search, then branch
+  and bound with lb and the common-gene reversal distance as bounds); brute-force tools
+  and results are in `experiments/` and `docs/sequeira/findings_rid.md`
 - Exact signed reversal distance (Hannenhalli–Pevzner) and optimal reversal sequences
 
 The old C implementation was removed (it is in git history); do not reintroduce it.

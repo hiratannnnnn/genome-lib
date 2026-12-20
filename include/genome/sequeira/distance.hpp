@@ -85,6 +85,13 @@ struct ImprovedRidOptions {
     // instead of depth-first.  Depth-first can spend the whole budget under
     // the first tied move (findings_rid.md 6.3).
     bool limited_discrepancy = true;
+    // Then, while the result exceeds lb, look for a shorter sequence of the
+    // same moves by branch and bound: lb is admissible, so states with
+    // used + lb > bound are cut, and only moves lowering lb by one survive
+    // when the bound is lb.  Moves are tried in the order of the ranking.
+    // The ranking alone misses the optimum on some instances with four
+    // hurdles (findings_rid.md 8.5).  Budget in search states; 0 disables.
+    std::size_t max_bound_nodes = 5000;
 };
 
 // Algorithm 3 with searched choices (see docs/sequeira/findings_rid.md, 6).
@@ -92,9 +99,10 @@ struct ImprovedRidOptions {
 // (optionally) every concatenation of two run blocks at any breakpoint.  Each
 // move is ranked by 1 + the length of the default Algorithm 3 after it; the
 // best move is followed and the moves tied with it are searched within
-// `max_search_nodes`.  The result is never longer than ReversalIndelDistance,
-// is returned at once when that already meets the lower bound, and is
-// certified optimal when it meets the lower bound.
+// `max_search_nodes`; then a branch and bound over the same moves looks for
+// shorter sequences within `max_bound_nodes`.  The result is never longer
+// than ReversalIndelDistance, is returned at once when that already meets the
+// lower bound, and is certified optimal when it meets the lower bound.
 [[nodiscard]] RidResult ImprovedReversalIndelDistance(
     const Genome& s, const Genome& p, const ImprovedRidOptions& options = {});
 
