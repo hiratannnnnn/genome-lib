@@ -3,6 +3,7 @@
 #include <iostream>
 #include <random>
 #include "genome/sequeira/distance.hpp"
+#include "rid_lib_options.hpp"
 #include "rid_moves.hpp"
 using rid::Str;
 void Print(const Str& v) { for (int x : v) std::cout << (x > 0 ? "+" : "") << x << ' '; }
@@ -23,7 +24,7 @@ int main(int, char** argv) {
             v.insert(v.begin() + static_cast<long>(rng() % (v.size() + 1)), (rng() & 1 ? 1 : -1) * label++);
         }
         const auto gs = genome::Genome::FromSigned(s), gp = genome::Genome::FromSigned(p);
-        const auto lib = genome::sequeira::ImprovedReversalIndelDistance(gs, gp);
+        const auto lib = genome::sequeira::ImprovedReversalIndelDistance(gs, gp, rid::LibOptions());
         const auto a3 = genome::sequeira::ReversalIndelDistance(gs, gp);
         const int exact = rid::InsertionFirst(s, p, static_cast<int>(lib.operations.size()));
         const int got = static_cast<int>(lib.operations.size());

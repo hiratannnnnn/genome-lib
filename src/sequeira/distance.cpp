@@ -6,6 +6,7 @@
 #include <random>
 #include <set>
 #include <stdexcept>
+#include <tuple>
 #include <unordered_map>
 
 #include "genome/algorithms/reversal.hpp"
@@ -359,10 +360,10 @@ std::vector<int> Flipped(const std::vector<int>& genes) {
 // Moves of the improved algorithm: every allowed REM_RUN, the block of a run
 // (in any orientation found by REM_RUN) at any position, and, if
 // `merge_runs`, two run blocks of the same genome concatenated into one
-// insertion at any position.
+// insertion at any position (three with `merge_three_runs`).
 std::vector<Candidate> Moves(const std::vector<int>& s_values,
                              const std::vector<int>& p_values,
-                             bool merge_runs) {
+                             const ImprovedRidOptions& options) {
     const ReplicaFreeDiagram diagram(s_values, p_values);
     const std::vector<RemRunInsertion> runs =
         diagram.RemRuns(/*first_only=*/false);
@@ -412,7 +413,7 @@ std::vector<Candidate> Moves(const std::vector<int>& s_values,
             place(b.side, order);
         }
     }
-    if (merge_runs) {
+    if (options.merge_runs) {
         for (std::size_t i = 0; i < blocks.size(); ++i) {
             for (std::size_t j = 0; j < blocks.size(); ++j) {
                 if (i == j || blocks[i].side != blocks[j].side) {
@@ -423,6 +424,32 @@ std::vector<Candidate> Moves(const std::vector<int>& s_values,
                         std::vector<int> merged = a;
                         merged.insert(merged.end(), b.begin(), b.end());
                         place(blocks[i].side, merged);
+                    }
+                }
+            }
+        }
+    }
+    if (options.merge_three_runs) {
+        for (std::size_t i = 0; i < blocks.size(); ++i) {
+            for (std::size_t j = 0; j < blocks.size(); ++j) {
+                for (std::size_t k = 0; k < blocks.size(); ++k) {
+                    if (i == j || j == k || i == k ||
+                        blocks[i].side != blocks[j].side ||
+                        blocks[j].side != blocks[k].side) {
+                        continue;
+                    }
+                    for (const std::vector<int>& a : blocks[i].orders) {
+                        for (const std::vector<int>& b : blocks[j].orders) {
+                            for (const std::vector<int>& c :
+                                 blocks[k].orders) {
+                                std::vector<int> merged = a;
+                                merged.insert(merged.end(), b.begin(),
+                                              b.end());
+                                merged.insert(merged.end(), c.begin(),
+                                              c.end());
+                                place(blocks[i].side, merged);
+                            }
+                        }
                     }
                 }
             }
@@ -477,8 +504,8 @@ namespace {
 // while the node budget lasts and the state's lower bound is not yet met.
 class ImprovedSearch {
 public:
-    ImprovedSearch(bool merge_runs, std::size_t max_nodes)
-        : merge_runs_(merge_runs), max_nodes_(max_nodes) {}
+    explicit ImprovedSearch(const ImprovedRidOptions& options)
+        : options_(options) {}
 
     struct Entry {
         std::size_t total;              // best length found from this state
@@ -502,7 +529,7 @@ public:
             std::max(0, ReplicaFreeDiagram(s, p).LowerBound()));
         std::size_t best_value = std::numeric_limits<std::size_t>::max();
         std::vector<Candidate> tied;
-        for (const Candidate& move : Moves(s, p, merge_runs_)) {
+        for (const Candidate& move : Moves(s, p, options_)) {
             const auto [next_s, next_p] = Apply(s, p, move);
             // Every completion costs at least lb: prune by it first.
             const std::size_t next_bound = static_cast<std::size_t>(
@@ -524,7 +551,7 @@ public:
         }
         Entry entry{std::numeric_limits<std::size_t>::max(), std::nullopt};
         for (std::size_t i = 0; i < tied.size(); ++i) {
-            if (i > 0 && (nodes_ >= max_nodes_ || entry.total <= bound)) {
+            if (i > 0 && (nodes_ >= options_.max_search_nodes || entry.total <= bound)) {
                 break;
             }
             const auto [next_s, next_p] = Apply(s, p, tied[i]);
@@ -549,10 +576,123 @@ public:
     }
 
 private:
-    bool merge_runs_;
-    std::size_t max_nodes_;
+    ImprovedRidOptions options_;
     std::size_t nodes_ = 0;
     std::map<std::pair<std::vector<int>, std::vector<int>>, Entry> memo_;
+};
+
+// Limited discrepancy search over the same moves and ranking as
+// ImprovedSearch.  Search(state, k) follows the first best move and allows at
+// most k choices of another tied move on the way; Run tries k = 0, 1, 2, ...
+// while the node budget lasts.  k = 0 is the greedy path, so the result is at
+// least as good as the greedy.
+class DiscrepancySearch {
+public:
+    explicit DiscrepancySearch(const ImprovedRidOptions& options)
+        : options_(options) {}
+
+    struct Result {
+        std::size_t total;
+        std::vector<Candidate> path;  // insertions, in order
+    };
+
+    Result Run(const std::vector<int>& s, const std::vector<int>& p) {
+        const std::size_t bound = static_cast<std::size_t>(
+            std::max(0, ReplicaFreeDiagram(s, p).LowerBound()));
+        Result best = Search(s, p, 0);
+        for (int k = 1; k <= kMaxDiscrepancies && best.total > bound &&
+                        nodes_ < options_.max_search_nodes;
+             ++k) {
+            const std::size_t before = nodes_;
+            Result next = Search(s, p, k);
+            if (next.total < best.total) {
+                best = std::move(next);
+            }
+            if (nodes_ == before) {
+                break;  // nothing new within k discrepancies
+            }
+        }
+        return best;
+    }
+
+private:
+    static constexpr int kMaxDiscrepancies = 64;
+    using State = std::pair<std::vector<int>, std::vector<int>>;
+
+    struct Ranked {
+        std::size_t bound;
+        std::vector<Candidate> tied;  // moves with the best 1 + Algorithm 3
+    };
+
+    const Ranked& Rank(const State& state) {
+        if (const auto found = ranked_.find(state); found != ranked_.end()) {
+            return found->second;
+        }
+        ++nodes_;
+        const auto& [s, p] = state;
+        Ranked ranked{static_cast<std::size_t>(
+                          std::max(0, ReplicaFreeDiagram(s, p).LowerBound())),
+                      {}};
+        std::size_t best_value = std::numeric_limits<std::size_t>::max();
+        for (const Candidate& move : Moves(s, p, options_)) {
+            const auto [next_s, next_p] = ImprovedSearch::Apply(s, p, move);
+            const std::size_t next_bound = static_cast<std::size_t>(
+                std::max(0, ReplicaFreeDiagram(next_s, next_p).LowerBound()));
+            if (1 + next_bound > best_value) {
+                continue;
+            }
+            const std::size_t value = 1 + Algorithm3Length(next_s, next_p);
+            if (value < best_value) {
+                best_value = value;
+                ranked.tied.clear();
+            }
+            if (value == best_value) {
+                ranked.tied.push_back(move);
+            }
+        }
+        if (ranked.tied.empty()) {
+            throw std::logic_error("no move removes a run");
+        }
+        return ranked_.emplace(state, std::move(ranked)).first->second;
+    }
+
+    Result Search(const std::vector<int>& s, const std::vector<int>& p,
+                  int k) {
+        State state{s, p};
+        if (SameGenes(s, p)) {
+            return {algorithms::ReversalDistance(RelativePermutation(s, p)),
+                    {}};
+        }
+        const auto key = std::make_pair(state, k);
+        if (const auto found = memo_.find(key); found != memo_.end()) {
+            return found->second;
+        }
+        // std::map keeps references valid while the recursion inserts.
+        const Ranked& ranked = Rank(state);
+        Result best{std::numeric_limits<std::size_t>::max(), {}};
+        for (std::size_t i = 0; i < ranked.tied.size(); ++i) {
+            if (i > 0 && (k == 0 || best.total <= ranked.bound ||
+                          nodes_ >= options_.max_search_nodes)) {
+                break;
+            }
+            const auto [next_s, next_p] =
+                ImprovedSearch::Apply(s, p, ranked.tied[i]);
+            const Result child = Search(next_s, next_p, i == 0 ? k : k - 1);
+            if (1 + child.total < best.total) {
+                best.total = 1 + child.total;
+                best.path.assign(1, ranked.tied[i]);
+                best.path.insert(best.path.end(), child.path.begin(),
+                                 child.path.end());
+            }
+        }
+        memo_.emplace(key, best);
+        return best;
+    }
+
+    ImprovedRidOptions options_;
+    std::size_t nodes_ = 0;
+    std::map<State, Ranked> ranked_;
+    std::map<std::pair<State, int>, Result> memo_;
 };
 
 }  // namespace
@@ -566,17 +706,28 @@ RidResult ImprovedReversalIndelDistance(const Genome& s,
     }
     std::vector<int> s_values = SignedValues(s);
     std::vector<int> p_values = SignedValues(p);
-    ImprovedSearch search(options.merge_runs, options.max_search_nodes);
-    (void)search.Solve(s_values, p_values);
-    // Follow the best first moves stored in the memo.
+    std::vector<Candidate> path;
+    if (options.limited_discrepancy) {
+        path = DiscrepancySearch(options).Run(s_values, p_values).path;
+    } else {
+        ImprovedSearch search(options);
+        (void)search.Solve(s_values, p_values);
+        // Follow the best first moves stored in the memo.
+        std::vector<int> s_now = s_values;
+        std::vector<int> p_now = p_values;
+        while (true) {
+            const ImprovedSearch::Entry entry = search.Solve(s_now, p_now);
+            if (!entry.move) {
+                break;
+            }
+            path.push_back(*entry.move);
+            std::tie(s_now, p_now) =
+                ImprovedSearch::Apply(s_now, p_now, *entry.move);
+        }
+    }
     std::vector<Operation> s_insertions;
     std::vector<Operation> p_insertions;
-    while (true) {
-        const ImprovedSearch::Entry entry = search.Solve(s_values, p_values);
-        if (!entry.move) {
-            break;
-        }
-        const Candidate& move = *entry.move;
+    for (const Candidate& move : path) {
         const Operation insertion{Operation::Kind::kInsertion, move.position,
                                   move.position, move.genes};
         if (move.side == GenomeSide::kS) {

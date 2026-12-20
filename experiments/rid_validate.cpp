@@ -7,12 +7,22 @@
 #include <random>
 #include "rid_moves.hpp"
 #include "genome/sequeira/distance.hpp"
+#include "rid_lib_options.hpp"
+#include "rid_opt_alg3.hpp"
+#include <algorithm>
+#include <chrono>
+#include <fstream>
+#include <memory>
 using rid::Str;
 void Print(const Str& v) { for (int x : v) std::cout << (x > 0 ? "+" : "") << x << ' '; }
 int main(int, char** argv) {
     const int gen = std::atoi(argv[1]), trials = std::atoi(argv[2]), n = std::atoi(argv[3]), k = std::atoi(argv[4]);
     std::mt19937_64 rng(std::atoll(argv[5]));
-    int libmiss = 0, libvalid = 0; int miss = 0, alg3miss = 0, hist[6] = {};
+    int libmiss = 0, libvalid = 0; int alg3miss = 0, hist[6] = {};
+    double lib_seconds = 0, lib_max_seconds = 0;
+    // RID_DUMP=file: append "d | S | P" per instance, to re-check variants cheaply.
+    std::unique_ptr<std::ofstream> dump;
+    if (const char* path = std::getenv("RID_DUMP")) dump = std::make_unique<std::ofstream>(path, std::ios::app);
     for (int t = 0; t < trials; ++t) {
         Str s, p;
         int label = n + 1;
@@ -71,28 +81,25 @@ int main(int, char** argv) {
         }
         const int lb = rid::LowerBound(s, p).lb;
         const int a3 = rid::Alg3Total(s, p);
-        const int lib_total = static_cast<int>(genome::sequeira::ImprovedReversalIndelDistance(
-            genome::Genome::FromSigned(s), genome::Genome::FromSigned(p)).operations.size());
-        const int g = lib_total;  // the greedy is the library algorithm
+        const auto t0 = std::chrono::steady_clock::now();
+        const auto r = genome::sequeira::ImprovedReversalIndelDistance(
+            genome::Genome::FromSigned(s), genome::Genome::FromSigned(p), rid::LibOptions());
+        const double sec = std::chrono::duration<double>(std::chrono::steady_clock::now() - t0).count();
+        lib_seconds += sec; lib_max_seconds = std::max(lib_max_seconds, sec);
+        const int lib = static_cast<int>(r.operations.size());
         // Exact value from the insertion-first normal form (Sect. 4).
-        int d = lb;
-        if (lib_total > lb) d = rid::InsertionFirst(s, p, lib_total);
-        {
-            const auto gs = genome::Genome::FromSigned(s), gp = genome::Genome::FromSigned(p);
-            const auto r = genome::sequeira::ImprovedReversalIndelDistance(gs, gp);
-            const int lib = static_cast<int>(r.operations.size());
-            if (lib != d) {
-                ++libmiss;
-                std::cout << "LIBMISS " << lib << " d " << d << " S="; Print(s); std::cout << " P="; Print(p); std::cout << std::endl;
-            }
-            if (genome::sequeira::ApplyOperations(s, r.operations) == p) ++libvalid;
+        const int d = lib > lb ? rid::InsertionFirst(s, p, lib) : lb;
+        if (lib != d) {
+            ++libmiss;
+            std::cout << "LIBMISS " << lib << " d " << d << " S="; Print(s); std::cout << " P="; Print(p); std::cout << std::endl;
         }
+        if (genome::sequeira::ApplyOperations(s, r.operations) == p) ++libvalid;
+        if (dump) { *dump << d << " | "; for (int x : s) *dump << x << ' '; *dump << "| "; for (int x : p) *dump << x << ' '; *dump << std::endl; }
         hist[std::min(5, d - lb)]++;
-        miss += g != d;
         alg3miss += a3 != d;
-        if (g != d) { std::cout << "MISS greedy " << g << " d " << d << " lb " << lb << " S="; Print(s); std::cout << " P="; Print(p); std::cout << std::endl; }
     }
-    std::cout << "gen " << gen << " trials " << trials << " greedy!=d " << miss << " alg3!=d " << alg3miss << " lib!=d " << libmiss << " lib-valid " << libvalid << " d-lb:";
+    std::cout << "gen " << gen << " n " << n << " k " << k << " trials " << trials << " [" << rid::LibOptionsName() << "] alg3!=d " << alg3miss << " lib!=d " << libmiss << " lib-valid " << libvalid
+              << " lib-time total " << lib_seconds << "s max " << lib_max_seconds << "s d-lb:";
     for (int h : hist) std::cout << ' ' << h;
     std::cout << std::endl;
 }

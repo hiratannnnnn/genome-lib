@@ -10,6 +10,7 @@
 
 #include "genome/core/genome.hpp"
 #include "genome/sequeira/distance.hpp"
+#include "rid_lib_options.hpp"
 #include "rid_exact.hpp"
 #include "rid_opt_alg3.hpp"
 
@@ -83,7 +84,7 @@ int main(int argc, char** argv) {
             const auto gs = genome::Genome::FromSigned(s);
             const auto gp = genome::Genome::FromSigned(p);
             const int lb = rid::LowerBound(s, p).lb;
-            const int alg = static_cast<int>(sq::ImprovedReversalIndelDistance(gs, gp).operations.size());
+            const int alg = static_cast<int>(sq::ImprovedReversalIndelDistance(gs, gp, rid::LibOptions()).operations.size());
             int d = lb;
             if (alg > lb) d = insertion_first ? rid::InsertionFirst(s, p, alg) : rid::IdaDistance(s, p);
             by_d[{d, alg - d}]++;
@@ -95,7 +96,7 @@ int main(int argc, char** argv) {
             }
         });
     }
-    std::cout << "c=" << c << " a=" << a << " b=" << b << " shard " << shard << '/' << shards << " instances " << count
+    std::cout << "c=" << c << " a=" << a << " b=" << b << " shard " << shard << '/' << shards << " [" << rid::LibOptionsName() << "]" << " instances " << count
               << " alg3!=d " << gaps << " worst " << worst << '\n';
     for (auto& [k, v] : by_d)
         if (k.second > 0) std::cout << "  d=" << k.first << " excess=" << k.second << ": " << v << '\n';

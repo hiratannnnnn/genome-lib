@@ -71,10 +71,19 @@ struct ImprovedRidOptions {
     // Also try one insertion made of two runs (of the same genome), which can
     // merge two hurdles; REM_RUN alone cannot always reach the optimum.
     bool merge_runs = true;
+    // Also try one insertion made of three runs (of the same genome).  Needed
+    // on some instances with 5 hurdles (findings_rid.md 6.3); the number of
+    // moves grows with the cube of the number of runs.
+    bool merge_three_runs = false;
     // Budget (search states) for exploring moves tied for the best value.
     // Each state costs O(R^2 n) rollouts (R runs, n genes): lower it for
     // long genomes.
     std::size_t max_search_nodes = 20000;
+    // Explore tied moves by limited discrepancy search (first the greedy
+    // path, then every path leaving it at one tied move, then two, ...)
+    // instead of depth-first.  Depth-first can spend the whole budget under
+    // the first tied move (findings_rid.md 6.3).
+    bool limited_discrepancy = false;
 };
 
 // Algorithm 3 with searched choices (see docs/sequeira/findings_rid.md, 6).

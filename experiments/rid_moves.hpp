@@ -47,6 +47,7 @@ inline std::vector<RunBlocks> AllRunBlocks(const Str& s, const Str& p) {
 
 // Move set: mode 1 = paper REM_RUN only; 2 = + any run block anywhere;
 // 3 = + concatenation of two run blocks (same target) anywhere.
+// 4 = + concatenation of three run blocks (see the end of the function).
 template <class F>
 void ForEachMoveSet(const Str& s, const Str& p, int mode, F&& visit) {
     ForEachRemRun(s, p, visit);
@@ -73,6 +74,22 @@ void ForEachMoveSet(const Str& s, const Str& p, int mode, F&& visit) {
                     place(runs[i].target, ab);
                 }
         }
+    if (mode < 4) return;
+    // 4 = + concatenation of three run blocks (same target) anywhere.
+    for (std::size_t i = 0; i < runs.size(); ++i)
+        for (std::size_t j = 0; j < runs.size(); ++j)
+            for (std::size_t k = 0; k < runs.size(); ++k) {
+                if (i == j || j == k || i == k) continue;
+                if (runs[i].target != runs[j].target || runs[j].target != runs[k].target) continue;
+                for (const Str& a : runs[i].blocks)
+                    for (const Str& b : runs[j].blocks)
+                        for (const Str& c : runs[k].blocks) {
+                            Str abc = a;
+                            abc.insert(abc.end(), b.begin(), b.end());
+                            abc.insert(abc.end(), c.begin(), c.end());
+                            place(runs[i].target, abc);
+                        }
+            }
 }
 
 inline int OptOverMoves(const Str& s0, const Str& p0, int mode) {

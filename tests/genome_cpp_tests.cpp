@@ -483,6 +483,47 @@ void TestImprovedDistance() {
                   SignedValuesOf(p),
               "improved result transforms S into P" + id);
     }
+    // Misses of the default options (findings_rid.md 6.3), solved by
+    // merge_three_runs (first) and limited_discrepancy (second).
+    ImprovedRidOptions extended;
+    extended.merge_three_runs = true;
+    extended.limited_discrepancy = true;
+    const std::array<Known, 2> misses{{
+        {"+1 +2 +3 +4 +5 +22 +7 +6 +8 +10 +9 +11 +13 +12 +18 +14 +16 -21 +15 "
+         "+17",
+         "+1 +2 +3 +4 +5 +6 +7 -20 +8 +9 +10 +11 +12 -19 +13 +14 +23 +15 +16 "
+         "+17",
+         15},
+        {"+1 +4 +3 +26 +2 -21 +5 +7 +6 +8 +11 +10 +9 +12 +15 +14 +23 +13 +16 "
+         "+24 +18 +17 +19 +20",
+         "+1 +2 +3 +4 +5 +6 +22 +7 +8 +9 +10 +11 +12 +13 +14 +15 +16 +17 +18 "
+         "+25 +19 +20",
+         19},
+    }};
+    for (const Known& k : known) {
+        const Genome s = Genome::Parse(k.s);
+        const Genome p = Genome::Parse(k.p);
+        Check(static_cast<int>(
+                  ImprovedReversalIndelDistance(s, p, extended).operations.size()) ==
+                  k.exact,
+              std::string("extended options stay optimal for ") + k.s);
+    }
+    for (const Known& k : misses) {
+        const Genome s = Genome::Parse(k.s);
+        const Genome p = Genome::Parse(k.p);
+        const RidResult improved = ImprovedReversalIndelDistance(s, p, extended);
+        const std::string id = std::string(" for ") + k.s;
+        Check(static_cast<int>(improved.operations.size()) == k.exact,
+              "extended options are optimal" + id);
+        Check(ApplyOperations(SignedValuesOf(s), improved.operations) ==
+                  SignedValuesOf(p),
+              "extended result transforms S into P" + id);
+        Check(static_cast<int>(
+                  ImprovedReversalIndelDistance(s, p).operations.size()) ==
+                  k.exact + 1,
+              "default options miss by one" + id);
+    }
+
     const RidResult rem_run = ReversalIndelDistance(
         Genome::Parse(known[0].s), Genome::Parse(known[0].p));
     Check(rem_run.operations.size() == 8 && !rem_run.certified_optimal,
