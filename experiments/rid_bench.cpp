@@ -5,6 +5,7 @@
 #include <iostream>
 #include <random>
 #include "genome/sequeira/distance.hpp"
+#include "rid_lib_options.hpp"
 namespace sq = genome::sequeira;
 using Str = std::vector<int>;
 int main(int, char** argv) {
@@ -32,7 +33,7 @@ int main(int, char** argv) {
         auto t0 = std::chrono::steady_clock::now();
         const auto a3 = sq::ReversalIndelDistance(gs, gp);
         auto t1 = std::chrono::steady_clock::now();
-        const auto im = sq::ImprovedReversalIndelDistance(gs, gp);
+        const auto im = sq::ImprovedReversalIndelDistance(gs, gp, rid::LibOptions());
         auto t2 = std::chrono::steady_clock::now();
         t_a3 += std::chrono::duration<double>(t1 - t0).count();
         t_imp += std::chrono::duration<double>(t2 - t1).count();
@@ -42,7 +43,7 @@ int main(int, char** argv) {
         gap_imp += static_cast<long>(im.operations.size()) - im.lower_bound;
         if (sq::ApplyOperations(s, im.operations) != p) { std::cout << "INVALID\n"; return 1; }
     }
-    std::cout << "n=" << n << " ops=" << ops << " cap=" << cap << " trials=" << trials
+    std::cout << "[" << rid::LibOptionsName() << "] n=" << n << " ops=" << ops << " cap=" << cap << " trials=" << trials
               << " | alg3: certified " << cert_a3 << " sum(total-lb) " << gap_a3 << " time " << t_a3
               << "s | improved: certified " << cert_imp << " sum(total-lb) " << gap_imp << " time " << t_imp
               << "s | improved<alg3 " << better << '\n';

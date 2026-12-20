@@ -483,11 +483,12 @@ void TestImprovedDistance() {
                   SignedValuesOf(p),
               "improved result transforms S into P" + id);
     }
-    // Misses of the default options (findings_rid.md 6.3), solved by
+    // Misses of the earlier options (findings_rid.md 6.3), solved by
     // merge_three_runs (first) and limited_discrepancy (second).
-    ImprovedRidOptions extended;
-    extended.merge_three_runs = true;
-    extended.limited_discrepancy = true;
+    const ImprovedRidOptions extended;  // the defaults
+    ImprovedRidOptions earlier;         // the defaults before 2026-12-20
+    earlier.merge_three_runs = false;
+    earlier.limited_discrepancy = false;
     const std::array<Known, 2> misses{{
         {"+1 +2 +3 +4 +5 +22 +7 +6 +8 +10 +9 +11 +13 +12 +18 +14 +16 -21 +15 "
          "+17",
@@ -519,9 +520,9 @@ void TestImprovedDistance() {
                   SignedValuesOf(p),
               "extended result transforms S into P" + id);
         Check(static_cast<int>(
-                  ImprovedReversalIndelDistance(s, p).operations.size()) ==
+                  ImprovedReversalIndelDistance(s, p, earlier).operations.size()) ==
                   k.exact + 1,
-              "default options miss by one" + id);
+              "earlier options miss by one" + id);
     }
 
     const RidResult rem_run = ReversalIndelDistance(
