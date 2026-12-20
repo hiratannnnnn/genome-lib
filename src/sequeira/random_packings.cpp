@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <deque>
 #include <limits>
+#include <map>
 #include <optional>
 #include <utility>
 #include <vector>
@@ -68,20 +69,26 @@ std::size_t PathRedCount(const SearchPath& path,
     return count;
 }
 
-std::size_t PackingRedCount(const CyclePacking& packing,
-                            GenomeSide side,
-                            int label) {
-    std::size_t count = 0;
+// Selected red edges of the packing per (side, label).  The packing does not
+// change while FindCycle searches, so this is counted once per search instead
+// of scanning every edge at each red-edge test.
+using RedCounts = std::map<std::pair<GenomeSide, int>, std::size_t>;
+
+RedCounts PackingRedCounts(const CyclePacking& packing) {
+    RedCounts counts;
     const AdjacencyGraph& graph = packing.GetGraph();
     for (std::size_t i = 0; i < graph.EdgeCount(); ++i) {
         const Edge& edge = graph.GetEdge(EdgeId{i});
-        count += edge.kind == EdgeKind::kRed && edge.side == side &&
-                 edge.label == label && packing.SelectedEdge(edge.u) == edge.id;
+        if (edge.kind == EdgeKind::kRed &&
+            packing.SelectedEdge(edge.u) == edge.id) {
+            ++counts[{edge.side, edge.label}];
+        }
     }
-    return count;
+    return counts;
 }
 
 bool CanSelectEdge(const CyclePacking& packing,
+                   const RedCounts& red_counts,
                    const SearchPath& path,
                    EdgeId edge_id) {
     const AdjacencyGraph& graph = packing.GetGraph();
@@ -91,8 +98,10 @@ bool CanSelectEdge(const CyclePacking& packing,
         return false;
     }
     if (edge.kind == EdgeKind::kRed) {
-        return PackingRedCount(packing, edge.side, edge.label) +
-                   PathRedCount(path, graph, edge.side, edge.label) <
+        const auto found = red_counts.find({edge.side, edge.label});
+        const std::size_t selected =
+            found == red_counts.end() ? 0 : found->second;
+        return selected + PathRedCount(path, graph, edge.side, edge.label) <
                edge.red_limit;
     }
     if (!edge.twin) {
@@ -142,21 +151,35 @@ std::optional<SearchPath> ExpandPath(const CyclePacking& packing,
     return next;
 }
 
-SearchPath FindCycle(const CyclePacking& packing,
-                     VertexId start,
-                     std::mt19937_64& rng) {
+// Breadth-first search for an alternating cycle through `start`.  With
+// `once_per_level`, a vertex is entered at most once per BFS level (as in the
+// authors' implementation, `vizited_in_level`), which bounds each level by
+// the number of vertices; without it every simple path is kept, which grows
+// exponentially when labels have many copies.
+std::optional<SearchPath> FindCycleWith(const CyclePacking& packing,
+                                        VertexId start,
+                                        std::mt19937_64& rng,
+                                        bool once_per_level) {
     SearchPath initial{
         {start, packing.GetGraph().GetVertex(start).black_neighbor}, {}};
+    const RedCounts red_counts = PackingRedCounts(packing);
+    const AdjacencyGraph& graph = packing.GetGraph();
+    std::vector<bool> entered(graph.VertexCount(), false);
+    std::size_t entered_level = 0;
     std::deque<SearchPath> queue;
     queue.push_back(std::move(initial));
     while (!queue.empty()) {
         SearchPath path = std::move(queue.front());
         queue.pop_front();
+        if (path.alt_edges.size() + 1 != entered_level) {
+            entered_level = path.alt_edges.size() + 1;
+            std::fill(entered.begin(), entered.end(), false);
+        }
         std::vector<EdgeId> candidates =
             CandidateEdges(packing, path, path.vertices.back());
         std::shuffle(candidates.begin(), candidates.end(), rng);
         for (const EdgeId edge : candidates) {
-            if (!CanSelectEdge(packing, path, edge)) {
+            if (!CanSelectEdge(packing, red_counts, path, edge)) {
                 continue;
             }
             bool closed = false;
@@ -166,10 +189,33 @@ SearchPath FindCycle(const CyclePacking& packing,
                 continue;
             }
             if (closed) {
-                return std::move(*next);
+                return next;
+            }
+            if (once_per_level) {
+                const VertexId reached = next->vertices[next->vertices.size() - 2];
+                if (entered[reached.value]) {
+                    continue;
+                }
+                entered[reached.value] = true;
             }
             queue.push_back(std::move(*next));
         }
+    }
+    return std::nullopt;
+}
+
+SearchPath FindCycle(const CyclePacking& packing,
+                     VertexId start,
+                     std::mt19937_64& rng) {
+    if (std::optional<SearchPath> path =
+            FindCycleWith(packing, start, rng, /*once_per_level=*/true)) {
+        return std::move(*path);
+    }
+    // The per-level limit can cut every cycle through `start`; fall back to
+    // the complete search.
+    if (std::optional<SearchPath> path =
+            FindCycleWith(packing, start, rng, /*once_per_level=*/false)) {
+        return std::move(*path);
     }
     throw PackingError("no feasible alternating cycle found");
 }
@@ -227,9 +273,13 @@ void RandomPackingGenerator::Complete(CyclePacking& partial) const {
             partial.covered_[vertex.value] = true;
         }
         partial.cycles_.push_back(AlternatingCycle{path.vertices});
+#ifdef GENOME_CHECK_PACKING_STEPS
+        // O(graph) per cycle: on in the sanitizer build only; the finished
+        // packing is always checked below.
         if (!partial.IsValidPartial()) {
             throw PackingError("cycle addition violated packing invariants");
         }
+#endif
     }
     if (!partial.IsValidComplete()) {
         throw PackingError("BFS produced an invalid complete packing");

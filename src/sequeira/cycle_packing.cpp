@@ -246,9 +246,13 @@ bool CyclePacking::TryAddCycle(const CyclePacking& source,
         covered_[vertex.value] = true;
     }
     cycles_.push_back(cycle);
+#ifdef GENOME_CHECK_PACKING_STEPS
+    // O(graph) per added cycle: on in the sanitizer build only.  Complete()
+    // always checks the finished packing.
     if (!IsValidPartial()) {
         throw std::logic_error("TryAddCycle violated packing invariants");
     }
+#endif
     return true;
 }
 

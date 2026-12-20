@@ -1,6 +1,7 @@
 CXX      ?= c++
 CXXFLAGS ?= -std=c++20 -O2 -Wall -Wextra -Werror -pedantic-errors -Iinclude
-SANFLAGS  = -fsanitize=address,undefined -fno-omit-frame-pointer
+SANFLAGS  = -fsanitize=address,undefined -fno-omit-frame-pointer \
+            -DGENOME_CHECK_PACKING_STEPS
 AR       ?= ar
 ARFLAGS   = rcs
 

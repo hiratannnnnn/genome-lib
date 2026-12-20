@@ -24,6 +24,7 @@ target_compile_options(genome_cpp PRIVATE
 
 if(GENOME_ENABLE_SANITIZERS)
     target_compile_options(genome_cpp PUBLIC -fsanitize=address,undefined -fno-omit-frame-pointer)
+    target_compile_definitions(genome_cpp PUBLIC GENOME_CHECK_PACKING_STEPS)
     target_link_options(genome_cpp PUBLIC -fsanitize=address,undefined)
 endif()
 
