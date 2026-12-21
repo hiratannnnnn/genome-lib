@@ -22,6 +22,7 @@ genome-lib で読んでいる論文の主張を Lean 4 + Mathlib で証明する
 | `NormalForm.lean` | 反転・挿入・削除の列は、種類ごとの回数を変えずに「挿入 → 反転 → 削除」の順に並べ替えられる（隣り合う2手の入れ替え3種）。挿入・削除してよいラベルを制限したモデル（`Step ι δ`）でも成り立つ | RID の研究（`docs/sequeira/findings_rid.md` 4 節） |
 | `Contraction.lean` | 文字列の準同型（ラベルの消去、ブロックの代入）で解を写す。RID（挿入は S にない遺伝子、削除は P にない遺伝子だけ）で、run や保存された隣接ブロックを 1 遺伝子に縮めても、実現できる操作の種類列は変わらない。正規形と両立する。反転の回数は共通遺伝子の反転距離以上 | RID の研究（`docs/sequeira/findings_rid.md` 8 節） |
 | `Flanks.lean` | 両ゲノムに共通の先頭ブロック・末尾ブロック（端との保存隣接）は取り除いても操作の種類列が変わらず、ある最適解はそれらに一度も触れない。ラベルが互いに素な複数ブロックを順に縮約しても種類列は変わらない（標準形への縮約） | RID の研究（`docs/sequeira/findings_rid.md` 8.3 節） |
+| `Gaps.lean` | 挿入 n 回で S→T ⇔ T は S の隙間に n 個のブロックを差し込んだもの（順序は無関係）。削除は時間反転した挿入。正規形と合わせて RID の変分公式 d(S,P) = min over S₁⊇S, S₂⊇P of segs(S₁) + d_rev(S₁,S₂) + segs(S₂)（segs = 差し込んだ遺伝子の極大区間の数） | RID の研究（`docs/sequeira/findings_rid.md` 9 節） |
 
 ---
 
